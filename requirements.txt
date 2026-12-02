@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+python-multipart
+python-dotenv
+pydantic
+qdrant-client
+pymupdf
+python-docx
+requests
+passlib[bcrypt]
+python-jose[cryptography]
+pytest
