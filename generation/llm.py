@@ -71,7 +71,6 @@ class LLMService:
                 print("Response details:")
                 print("Model:", data.get("model"))
                 print("Done reason:", data.get("done_reason"))
-                print("Thinking:", message.get("thinking", "Not available"))
                 print("Message keys:", list(message.keys()))
 
                 raise RuntimeError(
