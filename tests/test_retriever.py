@@ -1,68 +1,38 @@
 
-from ingestion.embedder import Embedder
-from retrieval.vector_store import VectorStore
+from retrieval.retriever import Retriever
 
 
-def test_vector_store():
+retriever = Retriever()
 
-    embedder = Embedder()
-    store = VectorStore()
+questions = [
+    "What was ONGC Standalone's Revenue from Operations in FY 2024-25?",
+    "What was ONGC Group's Revenue from Operations in FY 2024-25?",
+    "Compare ONGC Standalone and Group PAT in FY 2024-25."
+]
 
-    # Sample document chunks
-    chunks = [
-        {
-            "chunk_id": 0,
-            "page": 1,
-            "text": "Regular inspection of oil pumps is essential for safe operations."
-        },
-        {
-            "chunk_id": 1,
-            "page": 2,
-            "text": "Employees must follow equipment safety procedures and wear protective gear."
-        },
-        {
-            "chunk_id": 2,
-            "page": 3,
-            "text": "Preventive maintenance helps reduce equipment failures."
-        }
-    ]
+for question in questions:
 
-    # Generate embeddings
-    texts = [chunk["text"] for chunk in chunks]
+    print("\n" + "=" * 80)
+    print("QUESTION:", question)
+    print("=" * 80)
 
-    embeddings = embedder.embed_texts(texts)
-
-    # Insert into Qdrant
-    store.add_chunks(
-        chunks=chunks,
-        embeddings=embeddings,
-        document_id="TEST_DOC_001",
-        filename="sample_maintenance.pdf"
+    results = retriever.retrieve(
+        query=question,
+        top_k=5
     )
 
-    # Search using an employee question
-    question = "How can we prevent equipment failures?"
+    for index, result in enumerate(results, start=1):
 
-    query_vector = embedder.embed_query(question)
-
-    results = store.search(
-        query_vector=query_vector,
-        top_k=3
-    )
-
-    print("\nSearch results:")
-
-    for result in results:
-
-        print("\nFilename:", result["filename"])
-        print("Page:", result["page"])
-        print("Score:", result["score"])
-        print("Text:", result["text"])
-
-    assert len(results) > 0
-
-    print("\nVector storage and retrieval successful!")
-
-
-if __name__ == "__main__":
-    test_vector_store()
+        print(f"\nRESULT {index}")
+        print("File:", result.get("filename"))
+        print("Page:", result.get("page"))
+        print("Content type:", result.get("content_type"))
+        print("Reporting scope:", result.get("reporting_scope"))
+        print("Unit:", result.get("unit"))
+        print("Table ID:", result.get("table_id"))
+        print("Vector score:", result.get("vector_score"))
+        print("Scope score:", result.get("scope_score"))
+        print("Table score:", result.get("table_score"))
+        print("Final score:", result.get("rerank_score"))
+        print("Content:")
+        print(result.get("text", "")[:700])
