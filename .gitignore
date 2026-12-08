@@ -1,45 +1,81 @@
 
+# ==========================================
 # Python
+# ==========================================
 __pycache__/
 *.py[cod]
+*$py.class
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
-# Virtual environment
+# ==========================================
+# Virtual Environments
+# ==========================================
 .venv/
 venv/
+env/
 
-# Environment variables and secrets
+# ==========================================
+# Environment Variables & Secrets
+# ==========================================
 .env
 .env.*
-
-# Allow example environment file
 !.env.example
+*.pem
+*.key
 
-# Uploaded documents
+# ==========================================
+# Uploaded / Confidential Documents
+# ==========================================
 data/uploads/*
 !data/uploads/.gitkeep
 
-# Processed files
-data/processed/*
+# ==========================================
+# Processed Data & Generated Files
+# ==========================================
+data/processed/
+data/temp/
+data/cache/
+*.tmp
 
-# Qdrant local database
+# ==========================================
+# Qdrant Local Storage
+# ==========================================
 data/qdrant_storage/
+storage/
 
-# IDE
+# ==========================================
+# Logs
+# ==========================================
+logs/
+*.log
+
+# ==========================================
+# IDE & Editors
+# ==========================================
 .vscode/
 .idea/
+*.swp
+*.swo
 
+# ==========================================
 # OS
+# ==========================================
 .DS_Store
 Thumbs.db
-.venv/
-venv/
-__pycache__/
-*.py[cod]
-.env
-.env.*
-!.env.example
-.pytest_cache/
-data/uploads/*
-data/processed/*
-data/qdrant_storage/
+desktop.ini
+
+# ==========================================
+# Jupyter
+# ==========================================
+.ipynb_checkpoints/
+
+# ==========================================
+# Build / Distribution
+# ==========================================
+build/
+dist/
+*.egg-info/

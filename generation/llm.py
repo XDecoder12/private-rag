@@ -1,5 +1,6 @@
 
 import requests
+
 from generation.prompts import build_prompt
 
 OLLAMA_URL = "http://localhost:11434"
@@ -24,31 +25,64 @@ class LLMService:
             context=context
         )
 
-        response = requests.post(
-            self.url,
-            json={
-                "model": self.model,
-                "messages": [
-                    {
-                        "role": "system",
-                        "content": system_prompt
-                    },
-                    {
-                        "role": "user",
-                        "content": user_prompt
+        try:
+            response = requests.post(
+                self.url,
+                json={
+                    "model": self.model,
+
+                    "messages": [
+                        {
+                            "role": "system",
+                            "content": system_prompt
+                        },
+                        {
+                            "role": "user",
+                            "content": user_prompt
+                        }
+                    ],
+
+                    "stream": False,
+
+                    # Disable Qwen3 thinking mode for this RAG task.
+                    "think": False,
+
+                    "options": {
+                        "temperature": 0.2,
+                        "num_predict": 1000
                     }
-                ],
-                "stream": False,
-                "options": {
-                    "temperature": 0.2,
-                    "num_predict": 600
-                }
-            },
-            timeout=300
-        )
+                },
+                timeout=300
+            )
 
-        response.raise_for_status()
+            response.raise_for_status()
 
-        data = response.json()
+            data = response.json()
 
-        return data["message"]["content"].strip()
+            message = data.get("message", {})
+
+            answer = message.get("content", "").strip()
+
+            # Diagnose empty responses instead of silently returning them.
+            if not answer:
+
+                print("\nWARNING: Ollama returned empty content.")
+
+                print("Response details:")
+                print("Model:", data.get("model"))
+                print("Done reason:", data.get("done_reason"))
+                print("Thinking:", message.get("thinking", "Not available"))
+                print("Message keys:", list(message.keys()))
+
+                raise RuntimeError(
+                    "The LLM returned an empty answer. "
+                    "Check the Ollama response diagnostics above."
+                )
+
+            return answer
+
+        except requests.exceptions.RequestException as error:
+
+            raise RuntimeError(
+                f"Could not communicate with Ollama: {error}"
+            ) from error

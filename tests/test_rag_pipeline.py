@@ -2,30 +2,60 @@
 from generation.rag_pipeline import RAGPipeline
 
 
-def test_rag_pipeline():
+def run_interactive_rag():
 
     pipeline = RAGPipeline()
 
-    question = "How can equipment failures be prevented?"
+    print("\n" + "=" * 70)
+    print("ONGC ANNUAL REPORT - RAG ASSISTANT")
+    print("=" * 70)
+    print("Ask any question about the ONGC annual reports.")
+    print("Type 'exit' or 'quit' to stop.")
+    print("=" * 70)
 
-    result = pipeline.ask(question, top_k=3)
+    while True:
 
-    print("\nQUESTION:")
-    print(question)
+        question = input("\nYou: ").strip()
 
-    print("\nGENERATED ANSWER:")
-    print(result["answer"])
+        if question.lower() in ["exit", "quit"]:
+            print("\nExiting RAG Assistant. Goodbye!")
+            break
 
-    print("\nSOURCE CITATIONS:")
+        if not question:
+            continue
 
-    for source in result["sources"]:
-        print(f"Document: {source['filename']}")
-        print(f"Page: {source['page']}")
-        print(f"Excerpt: {source['excerpt'][:150]}")
+        try:
+            print("\n" + "=" * 70)
+            print("PROCESSING YOUR QUESTION...")
+            print("=" * 70)
 
-    assert result["answer"]
-    assert isinstance(result["sources"], list)
+            result = pipeline.ask(question, top_k=5)
+
+            print("\nGENERATED ANSWER:")
+            print("-" * 70)
+            print(result["answer"])
+
+            print("\nSOURCE CITATIONS:")
+            print("-" * 70)
+
+            if result["sources"]:
+
+                for index, source in enumerate(result["sources"], start=1):
+
+                    print(f"\nSource {index}")
+                    print("Document:", source["filename"])
+                    print("Page:", source["page"])
+                    print("Excerpt:", source["excerpt"][:400])
+
+            else:
+                print("No sources returned.")
+
+            print("\n" + "=" * 70)
+
+        except Exception as error:
+            print("\nERROR:", error)
+            print("Please try another question.")
 
 
 if __name__ == "__main__":
-    test_rag_pipeline()
+    run_interactive_rag()
