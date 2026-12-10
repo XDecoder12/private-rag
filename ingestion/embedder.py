@@ -2,8 +2,7 @@
 import requests
 
 
-OLLAMA_URL = "http://localhost:11434"
-EMBEDDING_MODEL = "nomic-embed-text"
+from app.config import EMBEDDING_MODEL, OLLAMA_URL
 
 
 class Embedder:

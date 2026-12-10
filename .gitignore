@@ -30,6 +30,7 @@ env/
 # ==========================================
 # Uploaded / Confidential Documents
 # ==========================================
+data/metadata/
 data/uploads/*
 !data/uploads/.gitkeep
 

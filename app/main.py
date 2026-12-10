@@ -1,8 +1,9 @@
 from fastapi import FastAPI
+from qdrant_client import QdrantClient
 
-from app.config import UPLOAD_DIR
+from app.config import QDRANT_URL, UPLOAD_DIR
 from app.routes import chat, documents
-from retrieval.vector_store import COLLECTION_NAME, VectorStore
+from retrieval.vector_store import COLLECTION_NAME
 
 app = FastAPI(
     title="Private RAG Assistant",
@@ -30,16 +31,20 @@ async def root():
 
 @app.get("/health")
 async def health():
+    client = None
     try:
-        store = VectorStore()
-        points = store.client.count(collection_name=COLLECTION_NAME, exact=True).count
+        client = QdrantClient(url=QDRANT_URL)
+        points = client.count(collection_name=COLLECTION_NAME, exact=True).count
         qdrant_status = "connected"
     except Exception:
         points = None
         qdrant_status = "unreachable"
+    finally:
+        if client is not None:
+            client.close()
 
     return {
-        "status": "healthy",
+        "status": "healthy" if qdrant_status == "connected" else "degraded",
         "service": "backend",
         "qdrant": qdrant_status,
         "stored_points": points,

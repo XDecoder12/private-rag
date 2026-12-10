@@ -1,10 +1,8 @@
 
 import requests
 
+from app.config import LLM_MODEL as MODEL_NAME, OLLAMA_URL
 from generation.prompts import build_prompt
-
-OLLAMA_URL = "http://localhost:11434"
-MODEL_NAME = "qwen3:8b"
 
 
 class LLMService:

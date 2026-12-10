@@ -5,7 +5,7 @@ from pathlib import Path
 
 from qdrant_client import models
 
-from ingestion.loader import UPLOAD_DIR, validate_document
+from ingestion.loader import SUPPORTED_EXTENSIONS, UPLOAD_DIR, validate_document
 from ingestion.extractor import extract_document
 from ingestion.chunker import chunk_pages
 from ingestion.embedder import Embedder
@@ -171,15 +171,18 @@ class DocumentIngestor:
 
     def ingest_document(
         self,
-        file_path: str | Path
+        file_path: str | Path,
+        document_id: str | None = None,
+        filename: str | None = None
     ) -> dict:
 
         path = validate_document(file_path)
+        source_filename = filename if filename is not None else path.name
 
         print(f"\nProcessing document: {path.name}")
 
         # Step 1: Generate stable document ID.
-        document_id = self.generate_document_id(path)
+        document_id = document_id or self.generate_document_id(path)
 
         # Step 2: Extract text and tables.
         print("\nExtracting text and tables...")
@@ -222,7 +225,7 @@ class DocumentIngestor:
 
         embeddings = self.generate_embeddings(
             chunks,
-            path.name
+            source_filename
         )
 
         # Step 5: Capture existing points for this document.
@@ -244,7 +247,7 @@ class DocumentIngestor:
             chunks=chunks,
             embeddings=embeddings,
             document_id=document_id,
-            filename=path.name
+            filename=source_filename
         )
 
         # Step 7: Remove old points not present in new index.
@@ -262,7 +265,7 @@ class DocumentIngestor:
 
         return {
             "document_id": document_id,
-            "filename": path.name,
+            "filename": source_filename,
             "total_pages": len(pages),
             "total_chunks": len(chunks),
             "text_chunks": text_chunks,
@@ -278,7 +281,7 @@ class DocumentIngestor:
         files = [
             file for file in UPLOAD_DIR.iterdir()
             if file.is_file()
-            and file.suffix.lower() in {".pdf", ".docx"}
+            and file.suffix.lower() in SUPPORTED_EXTENSIONS
         ]
 
         for file_path in files:
@@ -307,7 +310,7 @@ if __name__ == "__main__":
     files = [
         file for file in UPLOAD_DIR.iterdir()
         if file.is_file()
-        and file.suffix.lower() in {".pdf", ".docx"}
+        and file.suffix.lower() in SUPPORTED_EXTENSIONS
     ]
 
     for file in files:

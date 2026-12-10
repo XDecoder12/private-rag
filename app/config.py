@@ -9,3 +9,7 @@ UPLOAD_DIR = PROJECT_ROOT / "data" / "uploads"
 
 QDRANT_URL = os.getenv("QDRANT_URL", "http://localhost:6333")
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "nomic-embed-text")
+LLM_MODEL = os.getenv("LLM_MODEL", "qwen3:8b")
+
+DOCUMENT_DB_PATH = Path(os.getenv("DOCUMENT_DB_PATH", str(PROJECT_ROOT / "data" / "metadata" / "documents.sqlite3")))

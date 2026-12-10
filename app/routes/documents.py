@@ -1,17 +1,22 @@
 import uuid
+from functools import lru_cache
 from pathlib import Path
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
-from qdrant_client import models
 
-from app.config import UPLOAD_DIR
-from ingestion.chunker import chunk_pages
-from ingestion.embedder import Embedder
-from ingestion.extractor import extract_document
+from app.config import DOCUMENT_DB_PATH, UPLOAD_DIR
+from app.document_repository import DocumentRepository
+from ingestion.ingest import DocumentIngestor
 from ingestion.loader import MAX_FILE_SIZE, SUPPORTED_EXTENSIONS
 from retrieval.vector_store import COLLECTION_NAME, VectorStore
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
+
+
+@lru_cache(maxsize=1)
+def document_repository():
+    return DocumentRepository(DOCUMENT_DB_PATH)
+
 
 
 @router.post("/upload")
@@ -36,36 +41,45 @@ async def upload_document(file: UploadFile = File(...)):
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     document_id = uuid.uuid4().hex[:12]
     saved_path = UPLOAD_DIR / f"{document_id}_{safe_name}"
-    saved_path.write_bytes(content)
+    repository = document_repository()
+    repository.create(document_id, safe_name, saved_path.name)
 
+    ingestor = None
     try:
-        pages = extract_document(saved_path)
-        chunks = chunk_pages(pages)
-        if not chunks:
-            raise ValueError("No text chunks could be created from the document.")
-
-        embedder = Embedder()
-        embeddings = embedder.embed_texts([c["text"] for c in chunks])
-
-        store = VectorStore()
-        store.add_chunks(
-            chunks=chunks,
-            embeddings=embeddings,
-            document_id=document_id,
-            filename=safe_name,
+        saved_path.write_bytes(content)
+        ingestor = DocumentIngestor()
+        result = ingestor.ingest_document(
+            saved_path, document_id=document_id, filename=safe_name
         )
-    except ValueError as exc:
-        saved_path.unlink(missing_ok=True)
-        raise HTTPException(status_code=400, detail=str(exc))
+        repository.set_status(document_id, "ready", pages=result["total_pages"], chunks=result["total_chunks"])
     except Exception as exc:
-        saved_path.unlink(missing_ok=True)
-        raise HTTPException(status_code=503, detail=f"Ingestion failed: {exc}")
+        if ingestor is not None:
+            try:
+                ingestor.vector_store.delete_document(document_id)
+            except Exception as cleanup_error:
+                repository.set_status(document_id, "cleanup_required")
+                raise HTTPException(
+                    status_code=503,
+                    detail={"message": "Ingestion failed and cleanup could not be completed.", "document_id": document_id},
+                ) from cleanup_error
+        try:
+            saved_path.unlink(missing_ok=True)
+            repository.remove(document_id)
+        except Exception as cleanup_error:
+            repository.set_status(document_id, "cleanup_required")
+            raise HTTPException(
+                status_code=503,
+                detail={"message": "Ingestion failed and cleanup could not be completed.", "document_id": document_id},
+            ) from cleanup_error
+        if isinstance(exc, ValueError):
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(status_code=503, detail="Ingestion failed.") from exc
 
     return {
         "document_id": document_id,
         "filename": safe_name,
-        "pages_extracted": len(pages),
-        "chunks_stored": len(chunks),
+        "pages_extracted": result["total_pages"],
+        "chunks_stored": result["total_chunks"],
     }
 
 
@@ -99,24 +113,38 @@ def list_documents():
             break
         offset = next_offset
 
+    for record in document_repository().list_all():
+        document_id = record["document_id"]
+        if document_id in docs:
+            docs[document_id]["status"] = record["status"]
+            docs[document_id]["pages"] = record["pages"]
+        else:
+            docs[document_id] = {
+                "document_id": document_id,
+                "filename": record["filename"],
+                "chunk_count": record["chunks"] or 0,
+                "pages": record["pages"],
+                "status": record["status"],
+            }
+
     return {"documents": list(docs.values())}
 
 
 @router.delete("/{document_id}")
 def delete_document(document_id: str):
+    repository = document_repository()
+    record = repository.get(document_id)
+    if record and not repository.begin_delete(document_id):
+        raise HTTPException(status_code=409, detail="Document is still processing.")
+
     store = VectorStore()
-    store.client.delete(
-        collection_name=COLLECTION_NAME,
-        points_selector=models.FilterSelector(
-            filter=models.Filter(
-                must=[
-                    models.FieldCondition(
-                        key="document_id",
-                        match=models.MatchValue(value=document_id),
-                    )
-                ]
-            )
-        ),
-        wait=True,
-    )
+    store.delete_document(document_id)
+
+    if record:
+        stored_name = record["stored_name"]
+        if Path(stored_name).name != stored_name:
+            raise HTTPException(status_code=500, detail="Invalid stored document path.")
+        (UPLOAD_DIR / stored_name).unlink(missing_ok=True)
+        repository.remove(document_id)
+
     return {"status": "deleted", "document_id": document_id}

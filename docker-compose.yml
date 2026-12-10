@@ -7,3 +7,19 @@ services:
     volumes:
       - ./data/qdrant_storage:/qdrant/storage
     restart: unless-stopped
+
+  backend:
+    build: .
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
+      LLM_MODEL: ${LLM_MODEL:-qwen3:8b}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data/uploads:/app/data/uploads
+      - ./data/metadata:/app/data/metadata
+    depends_on:
+      - qdrant
+    restart: unless-stopped
