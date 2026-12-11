@@ -7,9 +7,10 @@ from generation.prompts import build_prompt
 
 class LLMService:
 
-    def __init__(self):
+    def __init__(self, context_window=None):
         self.url = f"{OLLAMA_URL}/api/chat"
         self.model = MODEL_NAME
+        self.context_window = context_window
 
     def generate(
         self,
@@ -22,6 +23,10 @@ class LLMService:
             question=question,
             context=context
         )
+
+        options = {"temperature": 0.2, "num_predict": 1000}
+        if self.context_window is not None:
+            options["num_ctx"] = self.context_window
 
         try:
             response = requests.post(
@@ -45,10 +50,7 @@ class LLMService:
                     # Disable Qwen3 thinking mode for this RAG task.
                     "think": False,
 
-                    "options": {
-                        "temperature": 0.2,
-                        "num_predict": 1000
-                    }
+                    "options": options
                 },
                 timeout=300
             )

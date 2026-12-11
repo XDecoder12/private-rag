@@ -3,8 +3,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from generation.rag_pipeline import RAGPipeline
-from retrieval.retriever import Retriever
+from app.chat_pipelines import resolve_pipeline
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
 
@@ -13,18 +12,22 @@ class RetrieveRequest(BaseModel):
     query: str = Field(..., min_length=1)
     top_k: int = Field(default=5, ge=1, le=20)
     mode: Literal["hybrid", "dense"] = "hybrid"
+    corpus: str = Field(default="ongc", min_length=1)
+    pipeline: str | None = Field(default=None, min_length=1)
 
 
 class AskRequest(BaseModel):
     question: str = Field(..., min_length=1)
     top_k: int = Field(default=5, ge=1, le=20)
+    corpus: str = Field(default="ongc", min_length=1)
+    pipeline: str | None = Field(default=None, min_length=1)
 
 
 @router.post("/retrieve")
 def retrieve_chunks(payload: RetrieveRequest):
+    pipeline = resolve_pipeline(payload.corpus, payload.pipeline)
     try:
-        retriever = Retriever()
-        results = retriever.retrieve(
+        results = pipeline.retrieve(
             query=payload.query,
             top_k=payload.top_k,
             mode=payload.mode,
@@ -42,11 +45,11 @@ def retrieve_chunks(payload: RetrieveRequest):
 
 @router.post("/ask")
 def ask_question(payload: AskRequest):
+    pipeline = resolve_pipeline(payload.corpus, payload.pipeline)
     try:
-        pipeline = RAGPipeline()
         return pipeline.ask(
             question=payload.question,
-            top_k=payload.top_k,
+            top_k=payload.top_k if "top_k" in payload.model_fields_set else pipeline.answer_top_k,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))

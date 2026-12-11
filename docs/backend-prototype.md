@@ -35,6 +35,33 @@ The list route still reads Qdrant to include pre-existing documents. SQLite curr
 
 ## Local Docker test
 
+### ONGC chat pipeline selection
+
+Both chat endpoints accept optional `corpus` and `pipeline` fields. The registered
+corpus is `ongc`. Its default `hardcoded` adapter serves existing requests.
+Select `"pipeline": "langchain_v2"` for Qwen3 v2 retrieval and answers.
+`/chat/retrieve` accepts `dense` and `hybrid` with either adapter.
+
+`ONGC_DEFAULT_PIPELINE` controls the default for requests that omit the pipeline.
+`RAG_DISABLED_PIPELINES` accepts a comma-separated list such as
+`ongc:langchain_v2`. A disabled selection returns HTTP 503. Set the default to an
+enabled pipeline before disabling the previous default.
+
+LangChain chat opens the existing `ongc_knowledge_base_v2` collection without
+creating or migrating it. It needs 1,024-dimensional Qwen3 embeddings and a
+BM25-scored text index for hybrid retrieval and answers. Upload, list, delete,
+and health retain their existing hardcoded-backend behavior.
+
+Research and manuals contributors each have a separate registration file under
+`app/corpus_adapters/`. In `research.py`, add a `ChatPipeline` for the
+`research` key. In `manuals.py`, use `hr` and/or `mm`. These registrations
+automatically expose a hardcoded-only chat pipeline for the matching corpus.
+The callables accept `query, top_k, mode` for retrieval and
+`question, top_k` for answers. Wiring uploads into those corpora and
+authorizing restricted documents are separate changes.
+
+### Running the backend
+
 Build the backend with docker compose build backend. The Docker build context excludes uploads, metadata, Qdrant data and .env. No runtime service needs to be started to build.
 
 When the host is ready for testing, docker compose up starts the existing Qdrant service and the new backend. Both published ports are bound to localhost. The API listens at http://127.0.0.1:8000 and Qdrant at http://127.0.0.1:6333. Data is persisted in data/uploads, data/metadata and data/qdrant_storage. Back up all three consistently before migration or recovery.

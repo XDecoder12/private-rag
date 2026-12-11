@@ -178,16 +178,16 @@ def chunk_scope(chunk: dict) -> str:
             continue
         useful_lines.append(line)
 
-    text = "\\n".join(useful_lines).lower()
+    text = "\n".join(useful_lines).lower()
 
     # Strong, explicit financial-performance headings take priority.
     if re.search(
-        r"financial performance\\s*:\\s*ongc\\s*\\(\\s*stand.?alone\\s*\\)",
+        r"financial performance\s*:\s*ongc\s*\(\s*stand.?alone\s*\)",
         text
     ):
         return "standalone"
     if re.search(
-        r"financial performance\\s*:\\s*ongc\\s*\\(\\s*group\\s*\\)",
+        r"financial performance\s*:\s*ongc\s*\(\s*group\s*\)",
         text
     ):
         return "group"
@@ -430,22 +430,19 @@ def _parse_metric_values_from_text(chunk: dict, years: list, aliases: list,
     if scope in ("group", "standalone") and chunk_reporting_scope != scope:
         return {}
 
-    # Structured table chunks: Row 1 contains headers, following rows contain cells.
-    row1_index = next(
-        (i for i, line in enumerate(lines)
-         if re.match(r"Row\s+1\s*:\s*", line, re.I)),
-        None
-    )
-    if row1_index is not None:
-        header_match = re.match(r"Row\s+1\s*:\s*(.*)", lines[row1_index], re.I)
-        header_cells = [cell.strip() for cell in header_match.group(1).split("|")]
-        header_years = [_header_year(cell) for cell in header_cells]
-        for line in lines[row1_index + 1:]:
-            row_match = re.match(r"Row\s+\d+\s*:\s*(.*)", line, re.I)
-            if not row_match:
+    # A title can precede the header. Keep cell positions from the most
+    # recent year header and never interpret a structured row number as data.
+    rows = [re.match(r"Row\s+\d+\s*:\s*(.*)", line, re.I) for line in lines]
+    rows = [row.group(1) for row in rows if row]
+    if rows:
+        header_years = []
+        for row in rows:
+            cells = [cell.strip() for cell in row.split("|")]
+            row_years = [None] + [_header_year(cell) for cell in cells[1:]]
+            if any(year is not None for year in row_years):
+                header_years = row_years
                 continue
-            cells = [cell.strip() for cell in row_match.group(1).split("|")]
-            if not cells or not _normalise_metric_row(cells[0], aliases):
+            if not header_years or not _normalise_metric_row(cells[0], aliases):
                 continue
             values = {}
             for index, start_year in enumerate(header_years):
@@ -457,6 +454,7 @@ def _parse_metric_values_from_text(chunk: dict, years: list, aliases: list,
                     values[fy] = raw
             if values:
                 return _financial_records(values, chunk, chunk_reporting_scope)
+        return {}
 
     # Linearized text chunks: locate the metric label and its nearest year header.
     for metric_index, line in enumerate(lines):
@@ -529,10 +527,13 @@ def _parse_metric_values_from_text(chunk: dict, years: list, aliases: list,
 
 
 def _financial_records(values: dict, chunk: dict, reporting_scope: str) -> dict:
+    unit = chunk.get("unit")
+    if not unit or unit.lower() in {"not established", "unit not established"}:
+        unit = _unit_from_text(chunk.get("text", ""))
     return {
         fy: {
             "value": value,
-            "unit": chunk.get("unit") or _unit_from_text(chunk.get("text", "")),
+            "unit": unit,
             "filename": chunk.get("filename") or "Unknown",
             "page": chunk.get("page") or "Unknown",
             "scope": reporting_scope,
@@ -600,20 +601,20 @@ def format_yoy_financial_answer(
     lines = [
         f"Year-on-year analysis of {metric_label} for {scope_label}:",
         "",
-        "| Financial Year | Revenue | Absolute Change | YoY Change | Source |",
+        "| Financial Year | Value | Absolute Change | YoY Change | Source |",
         "|---|---:|---:|---:|---|",
     ]
 
     if missing:
         for year in years:
             item = values.get(year)
-            revenue = f"{item['value']} {item['unit']}" if item else "Not verified"
+            value = f"{item['value']} {item['unit']}" if item else "Not verified"
             source = (
                 f"{item['filename']}, PDF p. {item['page']}"
                 if item else "Evidence not retrieved"
             )
             lines.append(
-                f"| FY {year} | {revenue} | — | Not calculated | {source} |"
+                f"| FY {year} | {value} | — | Not calculated | {source} |"
             )
         lines.extend([
             "",
@@ -654,8 +655,8 @@ def format_yoy_financial_answer(
 
     lines.extend([
         "",
-        "YoY percentage = (current-year revenue − previous-year revenue) "
-        "÷ previous-year revenue × 100.",
+        "YoY percentage = (current-year value − previous-year value) "
+        "÷ previous-year value × 100.",
         "Calculations use the verified values above; no figures were estimated.",
     ])
     return "\n".join(lines)
@@ -998,11 +999,18 @@ STRICT REVISION REQUIREMENTS:
 # RAG PIPELINE
 # ==================================================
 
+def _discard_diagnostic(*args):
+    pass
+
+
 class RAGPipeline:
 
-    def __init__(self):
-        self.retriever = Retriever()
-        self.llm = LLMService()
+    def __init__(self, *, retriever=None, diagnostics=True):
+        self.retriever = Retriever() if retriever is None else retriever
+        self.diagnostics = diagnostics
+        # The full evidence registry plus instructions can exceed Ollama's
+        # default context before the model has read the retrieved passages.
+        self.llm = LLMService(context_window=16_384)
 
     def ask(self, question: str, top_k: int = 5) -> dict:
 
@@ -1011,8 +1019,10 @@ class RAGPipeline:
         if top_k < 1:
             raise ValueError("top_k must be at least 1.")
 
+        report = print if self.diagnostics else _discard_diagnostic
         question = question.strip()
-        years = expand_financial_year_range(extract_financial_years(question))
+        explicit_years = extract_financial_years(question)
+        years = expand_financial_year_range(explicit_years)
         years = infer_corpus_financial_years(question, years)
         scope = requested_scope(question)
         financial = is_financial_question(question)
@@ -1020,23 +1030,33 @@ class RAGPipeline:
         aliases = metric_aliases(question)
         yoy_requested = is_yoy_question(question)
 
-        print("\n[QUESTION]", question)
-        print("[YOY CALCULATION REQUESTED]", yoy_requested)
-        print("[REQUESTED SCOPE]", scope)
-        print("[REQUESTED FINANCIAL YEARS]", years or "Not explicitly specified")
+        report("\n[QUESTION]", question)
+        report("[YOY CALCULATION REQUESTED]", yoy_requested)
+        report("[REQUESTED SCOPE]", scope)
+        report("[REQUESTED FINANCIAL YEARS]", years or "Not explicitly specified")
+
+        latest_report = max(int(filename[2:4]) for filename in DOCUMENT_ID_MAP)
+        if explicit_years and all(int(year[2:4]) > latest_report for year in explicit_years):
+            return {
+                "answer": (
+                    "The requested financial year is outside the available annual reports. "
+                    "I could not verify an answer from the archive."
+                ),
+                "sources": [],
+            }
 
         # Search report-by-report for financial questions. This avoids
         # allowing one report's most semantically similar passage to
         # crowd out the report containing the requested FY.
-        if financial or comparison:
-            print("\n[ROUTER] Report-aware financial retrieval.")
+        if (financial or comparison) and not explicit_years:
+            report("\n[ROUTER] Report-aware financial retrieval.")
             retrieved_chunks = self.retriever.retrieve_from_each_document(
                 query=question,
                 document_id_map=DOCUMENT_ID_MAP,
                 top_k_per_document=max(top_k, 5)
             )
         else:
-            print("\n[ROUTER] Normal semantic retrieval.")
+            report("\n[ROUTER] Normal semantic retrieval.")
             retrieved_chunks = self.retriever.retrieve(
                 query=question,
                 top_k=top_k
@@ -1053,9 +1073,9 @@ class RAGPipeline:
         # ==================================================
         # DEBUG: INSPECT ar25-26.pdf BEFORE SCOPE FILTERING
         # ==================================================
-        print("\\n" + "=" * 70)
-        print("[DEBUG] ar25-26.pdf RESULTS BEFORE SCOPE FILTERING")
-        print("=" * 70)
+        report("\\n" + "=" * 70)
+        report("[DEBUG] ar25-26.pdf RESULTS BEFORE SCOPE FILTERING")
+        report("=" * 70)
 
         ar25_debug_count = 0
 
@@ -1065,26 +1085,26 @@ class RAGPipeline:
             if filename == "ar25-26.pdf":
                 ar25_debug_count += 1
 
-                print(f"\\n--- ar25-26 RESULT {ar25_debug_count} ---")
-                print("Document:", chunk.get("filename"))
-                print("Page:", chunk.get("page"))
-                print("Chunk ID:", chunk.get("chunk_id"))
-                print("Reporting Scope:", chunk.get("reporting_scope"))
-                print("Content Type:", chunk.get("content_type"))
-                print("Table ID:", chunk.get("table_id"))
-                print(
+                report(f"\\n--- ar25-26 RESULT {ar25_debug_count} ---")
+                report("Document:", chunk.get("filename"))
+                report("Page:", chunk.get("page"))
+                report("Chunk ID:", chunk.get("chunk_id"))
+                report("Reporting Scope:", chunk.get("reporting_scope"))
+                report("Content Type:", chunk.get("content_type"))
+                report("Table ID:", chunk.get("table_id"))
+                report(
                     "Reranking Score:",
                     chunk.get("rerank_score", chunk.get("score"))
                 )
 
-                print("\\nTEXT:")
-                print(chunk.get("text", ""))
-                print("\\n" + "-" * 70)
+                report("\\nTEXT:")
+                report(chunk.get("text", ""))
+                report("\\n" + "-" * 70)
 
         if ar25_debug_count == 0:
-            print("WARNING: No ar25-26.pdf chunks found in retrieved results.")
+            report("WARNING: No ar25-26.pdf chunks found in retrieved results.")
 
-        print(
+        report(
             f"\\n[DEBUG] Total ar25-26.pdf chunks before filtering: "
             f"{ar25_debug_count}"
         )
@@ -1096,7 +1116,7 @@ class RAGPipeline:
         if scope in ("standalone", "group", "both"):
             retrieved_chunks = filter_by_scope(retrieved_chunks, scope)
 
-        print(
+        report(
             f"\\n[SCOPE FILTER] {original_count} chunks reduced to "
             f"{len(retrieved_chunks)}."
         )
@@ -1120,13 +1140,13 @@ class RAGPipeline:
             if precise:
                 retrieved_chunks = precise
             else:
-                print(
+                report(
                     "[EVIDENCE CHECK] No chunks passed exact metric/year "
                     "matching. Keeping scope-filtered evidence for "
                     "transparent model assessment."
                 )
 
-        print(
+        report(
             f"[EVIDENCE FILTER] {before_precision_filter} chunks -> "
             f"{len(retrieved_chunks)} chunks."
         )
@@ -1146,7 +1166,7 @@ class RAGPipeline:
                 retrieved_chunks = preferred + others
 
         # Limit context after precision filtering, keeping report diversity.
-        if len(years) >= 2:
+        if len(years) >= 2 and len(retrieved_chunks) > max(top_k, 5):
             # Keep up to 3 best chunks from each report, not just global top-k.
             grouped = {}
             for chunk in retrieved_chunks:
@@ -1171,7 +1191,7 @@ class RAGPipeline:
             )
 
             if adjacent_count:
-                print(
+                report(
                     f"[CONTEXT LIMIT] Preserving {len(retrieved_chunks)} "
                     f"chunks, including {adjacent_count} adjacent context chunks."
                 )
@@ -1181,27 +1201,27 @@ class RAGPipeline:
         # Build one canonical registry before formatting context. The same IDs
         # are used in the prompt, citation validation, and returned source list.
         evidence_registry = build_evidence_registry(retrieved_chunks)
-        print("\n[EVIDENCE REGISTRY] Retrieved:", len(retrieved_chunks),
+        report("\n[EVIDENCE REGISTRY] Retrieved:", len(retrieved_chunks),
               "| Unique evidence passages:", len(evidence_registry))
 
-        print("\n" + "=" * 80)
-        print("RETRIEVED CONTEXT")
-        print("=" * 80)
-        print("Total unique evidence passages:", len(evidence_registry))
+        report("\n" + "=" * 80)
+        report("RETRIEVED CONTEXT")
+        report("=" * 80)
+        report("Total unique evidence passages:", len(evidence_registry))
 
         context_parts = []
         for chunk in evidence_registry:
             evidence_id = chunk["evidence_id"]
-            print(f"\n--- {evidence_id} ---")
-            print("Document:", chunk.get("filename"))
-            print("Page:", chunk.get("page"))
-            print("Chunk ID:", chunk.get("chunk_id"))
-            print("Content Type:", chunk.get("content_type"))
-            print("Table ID:", chunk.get("table_id"))
-            print("Reporting Scope:", chunk.get("reporting_scope"))
-            print("Adjacent Context:", bool(chunk.get("is_adjacent_context", False)))
-            print("\nText:")
-            print(chunk.get("text", ""))
+            report(f"\n--- {evidence_id} ---")
+            report("Document:", chunk.get("filename"))
+            report("Page:", chunk.get("page"))
+            report("Chunk ID:", chunk.get("chunk_id"))
+            report("Content Type:", chunk.get("content_type"))
+            report("Table ID:", chunk.get("table_id"))
+            report("Reporting Scope:", chunk.get("reporting_scope"))
+            report("Adjacent Context:", bool(chunk.get("is_adjacent_context", False)))
+            report("\nText:")
+            report(chunk.get("text", ""))
 
             context_parts.append(f"""
 [EVIDENCE {evidence_id}]
@@ -1257,9 +1277,9 @@ FINANCIAL EVIDENCE RULES:
 {chr(10).join(context_parts)}
 """
 
-        print("\n" + "=" * 80)
-        print("GENERATING ANSWER")
-        print("=" * 80)
+        report("\n" + "=" * 80)
+        report("GENERATING ANSWER")
+        report("=" * 80)
 
         # For financial questions, retain all verified FYs in comparisons.
         # Missing FY/scope combinations are marked, not used to reject the table.
@@ -1384,7 +1404,7 @@ FINANCIAL EVIDENCE RULES:
                             and _potentially_relevant_risk_evidence(item)
                         )
                     ]
-                    print(
+                    report(
                         f"[COVERAGE REPAIR] Attempt {repair_attempt}: "
                         f"new evidence={repair_ids}; preserve={preserve_ids}"
                     )
@@ -1414,11 +1434,11 @@ FINANCIAL EVIDENCE RULES:
                         newly_covered = revised_ids.intersection(repair_ids)
                         missing_preserved = sorted(set(preserve_ids) - revised_ids)
 
-                        print(
+                        report(
                             "[COVERAGE REPAIR] Revised citation IDs:",
                             sorted(revised_ids),
                         )
-                        print(
+                        report(
                             "[COVERAGE REPAIR] Newly covered IDs:",
                             sorted(newly_covered),
                         )
@@ -1433,7 +1453,7 @@ FINANCIAL EVIDENCE RULES:
                             citation_validation["mode"] = (
                                 "llm_evidence_ids_with_local_coverage_repair"
                             )
-                            print(
+                            report(
                                 "[COVERAGE REPAIR] Accepted. Newly cited evidence:",
                                 sorted(newly_covered),
                             )
@@ -1454,12 +1474,12 @@ FINANCIAL EVIDENCE RULES:
                                 "dropped previously supported evidence "
                                 + str(missing_preserved)
                             )
-                        print(
+                        report(
                             "[COVERAGE REPAIR] Rejected; keeping current answer. "
                             + "; ".join(rejection_reasons)
                         )
                     except Exception as repair_error:
-                        print(
+                        report(
                             "[COVERAGE REPAIR] Failed; keeping current answer:",
                             repair_error,
                         )
@@ -1490,7 +1510,7 @@ FINANCIAL EVIDENCE RULES:
                 + "). These references could not be matched to retrieved passages."
             )
             answer += warning
-            print("[CITATION VALIDATION] Unknown IDs:",
+            report("[CITATION VALIDATION] Unknown IDs:",
                   citation_validation["unknown_evidence_ids"])
         elif not citation_validation["cited_evidence_ids"] and used_llm_generation:
             warning = (
@@ -1499,7 +1519,7 @@ FINANCIAL EVIDENCE RULES:
                 "retrieved passages."
             )
             answer += warning
-            print("[CITATION VALIDATION] No inline evidence IDs detected in generated answer.")
+            report("[CITATION VALIDATION] No inline evidence IDs detected in generated answer.")
 
         potentially_uncited = coverage_audit["potentially_relevant_uncited_ids"]
         if used_llm_generation and potentially_uncited:
@@ -1511,7 +1531,7 @@ FINANCIAL EVIDENCE RULES:
                 "Review these passages for potentially omitted measures."
             )
             answer += coverage_warning
-            print("[EVIDENCE COVERAGE] Potentially relevant but uncited:", potentially_uncited)
+            report("[EVIDENCE COVERAGE] Potentially relevant but uncited:", potentially_uncited)
 
         sources = []
         for chunk in evidence_registry:
@@ -1530,12 +1550,12 @@ FINANCIAL EVIDENCE RULES:
                 "excerpt": chunk.get("text", "")
             })
 
-        print("[CITATION VALIDATION] Mode:", citation_validation.get("mode", "LLM answer"))
-        print("[CITATION VALIDATION] Valid IDs:",
+        report("[CITATION VALIDATION] Mode:", citation_validation.get("mode", "LLM answer"))
+        report("[CITATION VALIDATION] Valid IDs:",
               citation_validation["cited_evidence_ids"])
-        print("[CITATION VALIDATION] Semantic support checked:",
+        report("[CITATION VALIDATION] Semantic support checked:",
               citation_validation["semantic_support_checked"])
-        print("[EVIDENCE COVERAGE] Potentially relevant uncited IDs:",
+        report("[EVIDENCE COVERAGE] Potentially relevant uncited IDs:",
               coverage_audit["potentially_relevant_uncited_ids"])
 
         return {"answer": answer, "sources": sources,

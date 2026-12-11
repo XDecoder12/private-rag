@@ -40,6 +40,8 @@ data/uploads/*
 data/processed/
 data/temp/
 data/cache/
+/data/integration-smoke/
+/output/
 *.tmp
 
 # ==========================================
