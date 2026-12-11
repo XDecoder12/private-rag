@@ -7,6 +7,14 @@
 
 ---
 
+## Local web workspace
+
+On Windows with a native Qdrant installation, run `./start-local.ps1 -QdrantDirectory 'D:\Tools\QDrant'` from PowerShell. Use the folder containing qdrant.exe and the original storage directory. The script checks local Qdrant and Ollama and starts missing services before serving the app. Quick search displays passages directly. Brief answer uses one retrieved passage with a smaller model context. Full answer uses the configured pipeline. Both show matches while generating and preserve them on timeout.
+
+Run `.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000` from the repository root on Windows after installing requirements. Open [the workspace](http://127.0.0.1:8000/ui/) for chat, passage search and shared document management. FastAPI serves the files in `app/web` directly. No Node build is required.
+
+See [backend setup](docs/backend-prototype.md) for Qdrant and Ollama. The index indicator checks Qdrant only. Click it to retry. Questions run independently, and refreshing clears the tab’s chat history. Uploaded documents remain in the shared collection.
+
 ## 1. Project Overview
 
 We are building a private AI-powered document assistant that allows users to ask questions about internal company documents and receive relevant, context-aware answers.
@@ -514,3 +522,10 @@ If a feature compromises our privacy requirements, we should reconsider its impl
 ---
 
 *This README describes the initial project direction and Version 0.1 scope. Technology choices may evolve during development, but the local-first and privacy-first requirements are foundational constraints.*
+## Workspace access
+
+Open /ui/ and choose the role assigned to your account. To provision a named local account, run `.venv\Scripts\python.exe -m app.access USERNAME "Student/Researcher"` on the backend host. The other role names are Admin and Employee. Password entry is interactive.
+
+Administrators select an upload destination, assign documents to collections, share individual documents with all students, and decide individual access requests from their dashboard. Employees can query all three collections. Students see document titles so they can request access. Approval applies to the requesting account. Existing filenames containing “manual” or “discipline” initially appear under HR & MM manuals. Other legacy files start under Annual reports and can be reclassified.
+
+The frontend uses locally served assets. Retrieval and generation require the local backend, Qdrant and Ollama. The manuals and research collections use the shared retriever until their respective adapters are registered. Every generated answer uses passages filtered to the selected collection and account.

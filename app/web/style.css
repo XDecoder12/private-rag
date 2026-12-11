@@ -1,0 +1,73 @@
+*{box-sizing:border-box}
+:root{font:15px/1.55 "Segoe UI",sans-serif;color:#192f2d;background:#f9faf6;--green:#116351;--line:#dbe3dc}
+body,h1,p{margin:0}
+body{display:grid;grid-template-columns:245px minmax(0,1fr)}
+button,textarea,input,select{font:inherit;color:inherit;border:none;background:none}
+button,select,summary{cursor:pointer}
+button,select,input{padding:9px 13px;border-radius:9px;font-weight:500;font-size:14px}
+button:hover,select:hover,summary:hover{background:#e7efea}
+button:disabled{opacity:.55;cursor:wait}
+aside{position:sticky;top:0;height:100dvh;background:#142f30;color:#edf7f3;padding:24px 16px;display:flex;flex-direction:column;gap:9px}
+.brand,header,.tools,article{display:flex;align-items:center;gap:10px}
+.brand{font-size:21px;letter-spacing:-.6px;padding:0 9px 24px}
+.brand svg,#health{color:#99dcc4}
+aside button{text-align:left;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+aside button:hover,aside .active{background:#284647}
+#fresh{background:#afe7ce;color:#11352e;font-weight:600}
+#fresh:hover{background:#caf2df}
+#count{float:right}
+.history{flex:1;overflow:auto;padding-top:25px}
+small{display:block;letter-spacing:1.5px;font-size:11px;color:#9fb9b7;margin:0 12px 10px}
+#health{border-top:1px solid #365151;border-radius:0;padding-top:18px;font-size:13px}
+header,article{justify-content:space-between;border-bottom:1px solid var(--line);padding:16px 4%;font-weight:600}
+#upload,#refresh,#filter,#ideas button{background:white;border:1px solid var(--line)}
+#upload:hover,#refresh:hover,#ideas button:hover{border-color:var(--green)}
+section,#notice{width:min(760px,91%);margin:auto}
+#notice:not(:empty){padding:14px;background:#f8ebd9;border-radius:10px;margin-top:16px;white-space:pre-line;overflow-wrap:anywhere}
+#intro{text-align:center;padding:clamp(40px,13vh,180px) 0 32px}
+h1{font:normal clamp(34px,4vw,52px)/1.2 Georgia,serif;letter-spacing:-1.6px;margin:8px 0}
+p{color:#61716d}
+form{background:white;border:1px solid #ccd9d0;border-radius:22px;box-shadow:0 8px 28px #173b3210;padding:14px}
+form:focus-within{border-color:var(--green)}
+textarea{width:100%;resize:vertical;min-height:76px;outline:none;font-size:17px;padding:7px}
+select{background:#f1f5f1;font-size:13px;padding:8px}
+#send{margin-left:auto;border-radius:50%;color:white;background:var(--green);font-size:23px;width:42px;height:42px;padding:0}
+#ideas{text-align:center;margin:19px auto}
+#ideas button{border-radius:25px;margin:4px;font-size:13px}
+.note{text-align:center;font-size:12px;margin:15px 0 25px}
+#messages:not(:empty){padding:32px 0}
+.question{background:#dfeee6;margin:12px 0 20px auto;padding:12px 19px;width:fit-content;max-width:85%;border-radius:18px 18px 2px 18px}
+.answer,.question,details,article{white-space:pre-wrap;overflow-wrap:anywhere}
+.answer{line-height:1.75;margin-bottom:16px}
+details{font-size:14px;background:white;padding:12px 16px;border:1px solid var(--line);border-radius:10px;margin:7px 0;color:#49605b}
+summary{font-weight:600;color:var(--green)}
+details[open] summary{margin-bottom:12px}
+#docs{padding:42px 0}
+#docs .tools{margin:24px 0}
+#filter{flex:1;min-width:0}
+article{padding:16px 0}
+article p{font-size:13px;font-weight:400}
+article button,.error{color:#a03b29}
+@media(max-width:760px){
+body{display:block}
+aside{position:static;height:auto;display:grid;grid-template-columns:1fr 1fr;padding:10px;gap:4px}
+.brand{font-size:17px;padding:4px}
+.history{grid-column:1/-1;grid-row:3;padding:0}
+nav{display:flex;overflow:auto}
+nav button{max-width:180px;flex:none;width:auto}
+small{display:none}
+#health{border:none;padding:8px}
+#intro{padding:32px 0 24px}
+.tools{gap:5px;flex-wrap:wrap}
+select{font-size:12px;padding:6px;max-width:36%}
+form{padding:9px}
+#send{width:34px;height:34px}
+header{padding:10px 4%}
+}
+
+#requests:not(:empty){margin:18px 0;padding:18px;background:#edf3ed;border-radius:14px}
+#requests h2{font:normal 24px Georgia,serif;margin:0 0 10px}
+#list article>div:last-child{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#login label{display:grid;gap:4px}
+#login input{border:1px solid var(--line)}
+@media(max-width:760px){header,article{flex-wrap:wrap}.brand{min-width:0}}

@@ -1,0 +1,40 @@
+from fastapi import HTTPException
+from app.access import CORPORA, catalog, identity
+from app.routes.documents import indexed_documents
+from retrieval.retriever import Retriever
+from app.chat_pipelines import PIPELINES, resolve_pipeline
+from generation.llm import LLMService
+
+def search(request, corpus, query, limit, mode, pipeline=None):
+    user = identity(request)
+    if corpus == "ongc":
+        corpus = "annual"
+    if corpus not in CORPORA:
+        raise HTTPException(422, "Unknown collection.")
+    docs = catalog(user, indexed_documents()["documents"])
+    allowed = {doc["document_id"] for doc in docs if doc["allowed"] and doc["corpus"] == corpus}
+    if not allowed:
+        return []
+    key = "ongc" if corpus == "annual" else corpus
+    if key in PIPELINES:
+        adapter = resolve_pipeline(key, pipeline)
+        settings = {"query":query, "top_k":limit, "mode":mode}
+        if key == "ongc" and adapter is PIPELINES["ongc"]["hardcoded"]:
+            settings["document_ids"] = list(allowed)
+        hits = adapter.retrieve(**settings)
+    else:
+        hits = Retriever().retrieve(query=query, top_k=limit, document_ids=list(allowed), mode=mode)
+    return [hit for hit in hits if hit.get("document_id") in allowed][:limit]
+
+def answer(hits, question, compact):
+    if not hits:
+        return {"answer":"No matching passage in your accessible documents.", "sources":[]}
+    sources = [{**hit, "excerpt":hit["text"][:1600]} for hit in (hits[:1] if compact else hits)]
+    model = LLMService()
+    if compact:
+        result = model.generate_brief(question, sources[0]["excerpt"])
+    else:
+        context = "\n\n".join(f"[{i}] {s['filename']} p. {s.get('page')}: {s['excerpt']}" for i,s in enumerate(sources,1))
+        result = model.generate(question, context, "Use only the supplied passages. Cite evidence and say when evidence is insufficient.")
+    return {"answer":result, "sources":sources}
+

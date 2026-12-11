@@ -1,9 +1,12 @@
+from fastapi import Request
+from app.scoped_chat import search, answer
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app.chat_pipelines import resolve_pipeline
+from generation.llm import LLMService
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
 
@@ -17,6 +20,7 @@ class RetrieveRequest(BaseModel):
 
 
 class AskRequest(BaseModel):
+    compact: bool = False
     question: str = Field(..., min_length=1)
     top_k: int = Field(default=5, ge=1, le=20)
     corpus: str = Field(default="ongc", min_length=1)
@@ -24,34 +28,14 @@ class AskRequest(BaseModel):
 
 
 @router.post("/retrieve")
-def retrieve_chunks(payload: RetrieveRequest):
-    pipeline = resolve_pipeline(payload.corpus, payload.pipeline)
-    try:
-        results = pipeline.retrieve(
-            query=payload.query,
-            top_k=payload.top_k,
-            mode=payload.mode,
-        )
-        return {
-            "query": payload.query,
-            "mode": payload.mode,
-            "results": results,
-        }
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
-    except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"Retrieval failed: {exc}")
-
+def retrieve_chunks(payload: RetrieveRequest, request: Request):
+    hits = search(request, payload.corpus, payload.query, payload.top_k, payload.mode, payload.pipeline)
+    return {"query":payload.query, "mode":payload.mode, "results":hits}
 
 @router.post("/ask")
-def ask_question(payload: AskRequest):
-    pipeline = resolve_pipeline(payload.corpus, payload.pipeline)
+def ask_question(payload: AskRequest, request: Request):
+    hits = search(request, payload.corpus, payload.question, payload.top_k, "hybrid", payload.pipeline)
     try:
-        return pipeline.ask(
-            question=payload.question,
-            top_k=payload.top_k if "top_k" in payload.model_fields_set else pipeline.answer_top_k,
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
-    except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"Generation failed: {exc}")
+        return answer(hits, payload.question, payload.compact)
+    except RuntimeError as exc:
+        raise HTTPException(503, "Local generation failed. Search results remain available.") from exc
