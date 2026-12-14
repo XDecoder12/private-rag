@@ -14,3 +14,4 @@ sqlalchemy
 langchain-core==1.9.2
 langchain-ollama==1.2.0
 langchain-text-splitters==1.2.0
+numpy
