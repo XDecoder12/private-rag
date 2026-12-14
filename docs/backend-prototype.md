@@ -39,8 +39,14 @@ The list route still reads Qdrant to include pre-existing documents. SQLite curr
 
 Both chat endpoints accept optional `corpus` and `pipeline` fields. The registered
 corpus is `ongc`. Its default `hardcoded` adapter serves existing requests.
-Select `"pipeline": "langchain_v2"` for Qwen3 v2 retrieval and answers.
-`/chat/retrieve` accepts `dense` and `hybrid` with either adapter.
+Select `"pipeline": "langchain_v2"` for Qwen3 v2 or
+`"pipeline": "langchain_bge_m3"` for BGE-M3 retrieval and answers.
+`/chat/retrieve` accepts `dense` and `hybrid` for both. BGE-M3 stores its
+1,024-dimensional embeddings in `ongc_knowledge_base_v2_bge_m3` and uses a
+BM25 text index in hybrid mode. Index the reports for BGE-M3 with
+`python -m ingestion.langchain.Lingestor --model bge-m3 <pdf-path> ...`.
+The ingestion command accepts report PDFs inside this checkout?s `data/uploads`.
+The Qwen3 path continues to use `ongc_knowledge_base_v2`.
 
 `ONGC_DEFAULT_PIPELINE` controls the default for requests that omit the pipeline.
 `RAG_DISABLED_PIPELINES` accepts a comma-separated list such as

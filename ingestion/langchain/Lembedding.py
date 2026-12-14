@@ -3,13 +3,12 @@ from langchain_ollama import OllamaEmbeddings
 from langchain_core.embeddings import Embeddings
 
 from app.config import OLLAMA_URL
+from ingestion.langchain import BGE_M3_MODEL, EMBEDDING_MODEL
 
 
 # --------------------------------------------------
 # CONFIGURATION
 # --------------------------------------------------
-
-EMBEDDING_MODEL = "qwen3-embedding:0.6b"
 
 VECTOR_SIZE = 1024
 
@@ -24,15 +23,17 @@ QUERY_INSTRUCTION = (
 
 
 # --------------------------------------------------
-# QWEN3 LANGCHAIN EMBEDDER
+# LANGCHAIN EMBEDDER
 # --------------------------------------------------
 
 class LangChainEmbedder(OllamaEmbeddings):
 
-    def __init__(self):
+    def __init__(self, model=EMBEDDING_MODEL):
+        if model not in (EMBEDDING_MODEL, BGE_M3_MODEL):
+            raise ValueError(f"Unsupported LangChain embedding model: {model!r}.")
 
         super().__init__(
-            model=EMBEDDING_MODEL,
+            model=model,
             base_url=OLLAMA_URL
         )
 
@@ -87,13 +88,11 @@ class LangChainEmbedder(OllamaEmbeddings):
                 "Query cannot be empty."
             )
 
-        instructed_query = (
-            QUERY_INSTRUCTION + query.strip()
-        )
+        query = query.strip()
+        if self.model == EMBEDDING_MODEL:
+            query = QUERY_INSTRUCTION + query
 
-        vector = super().embed_query(
-            instructed_query
-        )
+        vector = super().embed_query(query)
 
         if len(vector) != VECTOR_SIZE:
             raise ValueError(

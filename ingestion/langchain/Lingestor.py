@@ -1,4 +1,5 @@
 
+import argparse
 import hashlib
 from pathlib import Path
 
@@ -9,10 +10,8 @@ from ingestion.extractor import extract_document
 
 from ingestion.langchain.Ldocument_loader import LangChainDocumentLoader
 
-from retrieval.langchain.Lvector_store import (
-    LangChainVectorStore,
-    COLLECTION_NAME
-)
+from ingestion.langchain.Lembedding import EMBEDDING_MODEL
+from retrieval.langchain.Lvector_store import MODEL_COLLECTIONS, LangChainVectorStore
 
 
 # --------------------------------------------------
@@ -29,13 +28,13 @@ DELETE_BATCH_SIZE = 100
 
 class LangChainDocumentIngestor:
 
-    def __init__(self):
+    def __init__(self, *, model=EMBEDDING_MODEL):
 
         print("\nInitializing LangChain Document Ingestor...")
 
         self.document_loader = LangChainDocumentLoader()
 
-        self.vector_store = LangChainVectorStore()
+        self.vector_store = LangChainVectorStore(model=model)
 
         print("[SUCCESS] Document ingestor initialized.")
 
@@ -203,7 +202,7 @@ class LangChainDocumentIngestor:
             ]
 
             self.vector_store.client.delete(
-                collection_name=COLLECTION_NAME,
+                collection_name=self.vector_store.collection_name,
                 points_selector=models.PointIdsList(
                     points=batch_ids
                 ),
@@ -243,7 +242,7 @@ class LangChainDocumentIngestor:
         print("=" * 60)
 
         print(f"Filename: {filename}")
-        print(f"Collection: {COLLECTION_NAME}")
+        print(f"Collection: {self.vector_store.collection_name}")
 
         # Step 1: Generate document ID.
 
@@ -358,7 +357,7 @@ class LangChainDocumentIngestor:
             "table_chunks": table_chunks,
             "uploaded_chunks": len(new_ids),
             "deleted_obsolete_chunks": deleted_count,
-            "collection": COLLECTION_NAME
+            "collection": self.vector_store.collection_name
         }
 
         print("\n" + "=" * 60)
@@ -377,9 +376,18 @@ class LangChainDocumentIngestor:
 
 if __name__ == "__main__":
 
+    parser = argparse.ArgumentParser(description="Index annual reports for a LangChain embedding model.")
+    parser.add_argument("--model", choices=MODEL_COLLECTIONS, default=EMBEDDING_MODEL)
+    parser.add_argument("documents", type=Path, nargs="*")
+    args = parser.parse_args()
+
     try:
 
-        ingestor = LangChainDocumentIngestor()
+        ingestor = LangChainDocumentIngestor(model=args.model)
+        if args.documents:
+            for path in args.documents:
+                ingestor.ingest_document(path)
+            raise SystemExit(0)
 
         print("\nONGC V2 DOCUMENT INGESTION")
         print("Enter 'exit' to stop.")

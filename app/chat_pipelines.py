@@ -1,11 +1,13 @@
 """Server-owned chat pipeline registry. New corpora register adapters here."""
 
 import os
+from functools import partial
 
 from fastapi import HTTPException
 
 from app.corpus_adapters import ChatPipeline, manuals, research
 from generation.rag_pipeline import RAGPipeline
+from ingestion.langchain import BGE_M3_MODEL, EMBEDDING_MODEL
 from retrieval.retriever import Retriever
 
 
@@ -17,27 +19,40 @@ def _hardcoded_ask(**kwargs):
     return RAGPipeline().ask(**kwargs)
 
 
-def _langchain_retrieve(query, top_k, mode):
+def _langchain_retrieve(query, top_k, mode, *, model=EMBEDDING_MODEL):
     from retrieval.langchain.Lretriever import LangChainHybridRetriever
     from retrieval.langchain.Lvector_store import LangChainVectorStore
 
-    store = LangChainVectorStore(read_only=True)
-    if mode == "dense":
-        return store.search(query, top_k=top_k)
-    retriever = LangChainHybridRetriever(store=store, top_k=top_k)
-    return [{**doc.metadata, "text": doc.page_content} for doc in retriever.invoke(query)]
+    store = LangChainVectorStore(read_only=True, model=model)
+    try:
+        if mode == "dense":
+            return store.search(query, top_k=top_k)
+        retriever = LangChainHybridRetriever(store=store, top_k=top_k)
+        return [{**doc.metadata, "text": doc.page_content} for doc in retriever.invoke(query)]
+    finally:
+        store.client.close()
 
 
-def _langchain_ask(**kwargs):
+def _langchain_ask(*, model=EMBEDDING_MODEL, **kwargs):
     from generation.langchain_rag_pipeline import LangChainRAGPipeline
+    from retrieval.langchain.Lvector_store import LangChainVectorStore
 
-    return LangChainRAGPipeline().ask(**kwargs)
+    store = LangChainVectorStore(read_only=True, model=model)
+    try:
+        return LangChainRAGPipeline(store=store).ask(**kwargs)
+    finally:
+        store.client.close()
 
 
 PIPELINES = {
     "ongc": {
         "hardcoded": ChatPipeline(_hardcoded_retrieve, _hardcoded_ask),
         "langchain_v2": ChatPipeline(_langchain_retrieve, _langchain_ask, answer_top_k=8),
+        "langchain_bge_m3": ChatPipeline(
+            partial(_langchain_retrieve, model=BGE_M3_MODEL),
+            partial(_langchain_ask, model=BGE_M3_MODEL),
+            answer_top_k=8,
+        ),
     },
 }
 DEFAULT_PIPELINES = {"ongc": os.getenv("ONGC_DEFAULT_PIPELINE", "hardcoded").strip()}

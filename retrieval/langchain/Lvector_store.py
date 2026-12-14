@@ -6,7 +6,7 @@ from qdrant_client import QdrantClient, models
 from langchain_core.documents import Document
 
 from app.config import QDRANT_URL
-from ingestion.langchain.Lembedding import LangChainEmbedder
+from ingestion.langchain.Lembedding import BGE_M3_MODEL, EMBEDDING_MODEL, LangChainEmbedder, VECTOR_SIZE
 
 
 # --------------------------------------------------
@@ -15,7 +15,8 @@ from ingestion.langchain.Lembedding import LangChainEmbedder
 
 COLLECTION_NAME = "ongc_knowledge_base_v2"
 
-VECTOR_SIZE = 1024
+BGE_M3_COLLECTION = "ongc_knowledge_base_v2_bge_m3"
+MODEL_COLLECTIONS = {EMBEDDING_MODEL: COLLECTION_NAME, BGE_M3_MODEL: BGE_M3_COLLECTION}
 
 UPLOAD_BATCH_SIZE = 100
 
@@ -29,7 +30,7 @@ CLIENT_TIMEOUT = 120
 class LangChainVectorStore:
     collection_name = COLLECTION_NAME
 
-    def __init__(self, *, read_only=False):
+    def __init__(self, *, read_only=False, model=EMBEDDING_MODEL):
 
         print("\nConnecting to local Qdrant...")
 
@@ -38,91 +39,40 @@ class LangChainVectorStore:
             timeout=CLIENT_TIMEOUT
         )
 
-        self.embedder = LangChainEmbedder()
+        self.embedder = LangChainEmbedder(model=model)
+        self.collection_name = MODEL_COLLECTIONS[model]
 
-        if read_only:
-            if not self.client.collection_exists(COLLECTION_NAME):
-                raise RuntimeError(f"LangChain collection {COLLECTION_NAME!r} is missing.")
-        else:
-            self.create_collection()
+        try:
+            if read_only and not self.client.collection_exists(self.collection_name):
+                raise RuntimeError(f"LangChain collection {self.collection_name!r} is missing.")
+            if not read_only:
+                self.create_collection()
+            self._require_vector_schema()
+            if not read_only:
+                self.create_payload_indexes()
+        except Exception:
+            self.client.close()
+            raise
 
-        vectors = self.client.get_collection(COLLECTION_NAME).config.params.vectors
+    def _require_vector_schema(self):
+        vectors = self.client.get_collection(self.collection_name).config.params.vectors
         if not isinstance(vectors, models.VectorParams) or (
             vectors.size != VECTOR_SIZE or vectors.distance != models.Distance.COSINE
         ):
-            raise RuntimeError("LangChain v2 requires an unnamed 1,024-dimensional cosine vector.")
-
-    # --------------------------------------------------
-    # COLLECTION MANAGEMENT
-    # --------------------------------------------------
+            raise RuntimeError(
+                f"{self.collection_name!r} requires an unnamed "
+                f"{VECTOR_SIZE}-dimensional cosine vector."
+            )
 
     def create_collection(self):
-
-        if self.client.collection_exists(COLLECTION_NAME):
-
-            collection_info = self.client.get_collection(
-                collection_name=COLLECTION_NAME
-            )
-
-            current_size = collection_info.config.params.vectors.size
-
-            if current_size != VECTOR_SIZE:
-
-                print(
-                    f"[WARNING] Existing V2 vector size: {current_size}"
-                )
-
-                if collection_info.points_count != 0:
-
-                    raise RuntimeError(
-                        "V2 collection contains data. "
-                        "Refusing to delete or recreate it."
-                    )
-
-                print(
-                    "[INFO] V2 is empty. Recreating it "
-                    "with the new embedding dimensions..."
-                )
-
-                self.client.delete_collection(
-                    collection_name=COLLECTION_NAME
-                )
-
-                self.client.create_collection(
-                    collection_name=COLLECTION_NAME,
-                    vectors_config=models.VectorParams(
-                        size=VECTOR_SIZE,
-                        distance=models.Distance.COSINE
-                    )
-                )
-
-                print(
-                    f"[SUCCESS] V2 recreated with {VECTOR_SIZE} dimensions."
-                )
-
-            else:
-
-                print(
-                    f"[EXISTS] Collection: {COLLECTION_NAME}"
-                )
-
-        else:
-
-            print(
-                f"[CREATING] Collection: {COLLECTION_NAME}"
-            )
-
+        if not self.client.collection_exists(self.collection_name):
             self.client.create_collection(
-                collection_name=COLLECTION_NAME,
+                collection_name=self.collection_name,
                 vectors_config=models.VectorParams(
                     size=VECTOR_SIZE,
-                    distance=models.Distance.COSINE
-                )
+                    distance=models.Distance.COSINE,
+                ),
             )
-
-            print("[SUCCESS] Collection created.")
-
-        self.create_payload_indexes()
 
     # --------------------------------------------------
     # PAYLOAD INDEXES
@@ -133,7 +83,7 @@ class LangChainVectorStore:
         print("\nChecking Qdrant payload indexes...")
 
         collection_info = self.client.get_collection(
-            COLLECTION_NAME
+            self.collection_name
         )
 
         existing_schema = collection_info.payload_schema or {}
@@ -164,7 +114,7 @@ class LangChainVectorStore:
             try:
 
                 self.client.create_payload_index(
-                    collection_name=COLLECTION_NAME,
+                    collection_name=self.collection_name,
                     field_name=field_name,
                     field_schema=models.PayloadSchemaType.KEYWORD,
                     wait=True
@@ -190,7 +140,7 @@ class LangChainVectorStore:
             try:
 
                 self.client.create_payload_index(
-                    collection_name=COLLECTION_NAME,
+                    collection_name=self.collection_name,
                     field_name=field_name,
                     field_schema=models.PayloadSchemaType.INTEGER,
                     wait=True
@@ -211,7 +161,7 @@ class LangChainVectorStore:
             try:
 
                 self.client.create_payload_index(
-                    collection_name=COLLECTION_NAME,
+                    collection_name=self.collection_name,
                     field_name="text",
                     field_schema=models.TextIndexParams(
                         type=models.TextIndexType.TEXT,
@@ -347,7 +297,7 @@ class LangChainVectorStore:
 
         print(
             f"\nUploading {total_documents} documents "
-            f"to {COLLECTION_NAME}..."
+            f"to {self.collection_name}..."
         )
 
         for start in range(0, total_documents, batch_size):
@@ -372,7 +322,7 @@ class LangChainVectorStore:
                 )
                 for point_id, vector, doc in zip(batch_ids, vectors, batch_documents)
             ]
-            self.client.upsert(collection_name=COLLECTION_NAME, points=points, wait=True)
+            self.client.upsert(collection_name=self.collection_name, points=points, wait=True)
             returned_ids = batch_ids
 
             uploaded_ids.extend(returned_ids)
@@ -474,7 +424,7 @@ class LangChainVectorStore:
 
     def search_by_vector(self, query_vector, top_k, filters=None):
         results = self.client.query_points(
-            collection_name=COLLECTION_NAME,
+            collection_name=self.collection_name,
             query=query_vector,
             limit=top_k,
             query_filter=self.build_filter(filters),
@@ -494,11 +444,11 @@ class LangChainVectorStore:
         }
 
     def require_bm25_index(self):
-        schema = self.client.get_collection(COLLECTION_NAME).payload_schema or {}
+        schema = self.client.get_collection(self.collection_name).payload_schema or {}
         index = schema.get("text")
         if index is None or not getattr(index.params, "scoring", None):
             raise RuntimeError(
-                f"{COLLECTION_NAME!r} requires a BM25-scored Qdrant text index for hybrid retrieval."
+                f"{self.collection_name!r} requires a BM25-scored Qdrant text index for hybrid retrieval."
             )
 
     def search_bm25(
@@ -523,7 +473,7 @@ class LangChainVectorStore:
         query_filter = self.build_filter(filters)
 
         response = self.client.query_points(
-            collection_name=COLLECTION_NAME,
+            collection_name=self.collection_name,
             query=models.TextQuery(
                 text=query
             ),
@@ -544,7 +494,7 @@ class LangChainVectorStore:
                     key="metadata.document_id", match=models.MatchAny(any=ids)
                 )]
             points, _ = self.client.scroll(
-                COLLECTION_NAME, scroll_filter=report_filter, limit=1,
+                self.collection_name, scroll_filter=report_filter, limit=1,
                 with_payload=["metadata.document_id"], with_vectors=False,
             )
             if not points:
@@ -575,7 +525,7 @@ class LangChainVectorStore:
             offset = None
             while True:
                 points, offset = self.client.scroll(
-                    COLLECTION_NAME, scroll_filter=nearby, offset=offset,
+                    self.collection_name, scroll_filter=nearby, offset=offset,
                     limit=200, with_payload=True, with_vectors=False,
                 )
                 for point in points:
@@ -607,7 +557,7 @@ class LangChainVectorStore:
             )
 
         points, next_offset = self.client.scroll(
-            collection_name=COLLECTION_NAME,
+            collection_name=self.collection_name,
             scroll_filter=models.Filter(
                 must=[
                     models.FieldCondition(
@@ -635,7 +585,7 @@ class LangChainVectorStore:
                 break
 
             points, next_offset = self.client.scroll(
-                collection_name=COLLECTION_NAME,
+                collection_name=self.collection_name,
                 offset=next_offset,
                 scroll_filter=models.Filter(
                     must=[
@@ -674,7 +624,7 @@ class LangChainVectorStore:
         )
 
         self.client.delete(
-            collection_name=COLLECTION_NAME,
+            collection_name=self.collection_name,
             points_selector=models.FilterSelector(
                 filter=models.Filter(
                     must=[
@@ -699,7 +649,7 @@ class LangChainVectorStore:
     def get_collection_info(self):
 
         return self.client.get_collection(
-            collection_name=COLLECTION_NAME
+            collection_name=self.collection_name
         )
 
 
