@@ -1,0 +1,722 @@
+[
+  {
+    "test_id": "MM001",
+    "document": "MMManual070922.pdf",
+    "question": "What makes goods and services suitable for grouping into one procurement category?",
+    "expected_answer": "They come from similar supply markets and share similar technical characteristics.",
+    "relevant_pages": [
+      32
+    ],
+    "section_reference": "3.1",
+    "category": "Definition",
+    "difficulty": "Easy"
+  },
+  {
+    "test_id": "MM002",
+    "document": "MMManual070922.pdf",
+    "question": "Who receives the detailed specifications and any necessary drawings with the approved forecast?",
+    "expected_answer": "The Category Manager or MDT.",
+    "relevant_pages": [
+      42
+    ],
+    "section_reference": "5.1.1",
+    "category": "Procedure",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "MM003",
+    "document": "MMManual070922.pdf",
+    "question": "Can a rate contract be concluded for items whose market is showing a marked downward trend?",
+    "expected_answer": "No.",
+    "relevant_pages": [
+      53
+    ],
+    "section_reference": "Rate contracts",
+    "category": "Exception",
+    "difficulty": "Hard"
+  },
+  {
+    "test_id": "MM004",
+    "document": "MMManual070922.pdf",
+    "question": "After the prequalification shortlist is posted online, how long does an omitted eligible vendor have to request the tender enquiry?",
+    "expected_answer": "10 calendar days.",
+    "relevant_pages": [
+      64
+    ],
+    "section_reference": "8.2.7",
+    "category": "Time limit",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "MM005",
+    "document": "MMManual070922.pdf",
+    "question": "What is the per-purchase limit for a user department buying without formal enquiries or hand quotations under paragraph 8.7.1?",
+    "expected_answer": "₹25,000, subject to paragraph 8.1 and the annual BDP cap.",
+    "relevant_pages": [
+      75
+    ],
+    "section_reference": "8.7.1",
+    "category": "Numerical threshold",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "MM006",
+    "document": "MMManual070922.pdf",
+    "question": "Whose endorsement must an EPC proposal carry?",
+    "expected_answer": "The concerned functional Director’s.",
+    "relevant_pages": [
+      86
+    ],
+    "section_reference": "EPC agenda, item h",
+    "category": "Authority and responsibility",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "MM007",
+    "document": "MMManual070922.pdf",
+    "question": "Which evaluation method is specified for hiring unified Single Facility Management Services?",
+    "expected_answer": "QCBS.",
+    "relevant_pages": [
+      97
+    ],
+    "section_reference": "Facility management, item I(a)",
+    "category": "Semantic paraphrasing",
+    "difficulty": "Hard"
+  },
+  {
+    "test_id": "MM008",
+    "document": "MMManual070922.pdf",
+    "question": "Before price bids are opened, by what percentage can the tendered quantity of an item or service be increased or decreased?",
+    "expected_answer": "Up to 20 percent in either direction.",
+    "relevant_pages": [
+      108
+    ],
+    "section_reference": "12.9.1",
+    "category": "Numerical threshold",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "MM009",
+    "document": "MMManual070922.pdf",
+    "question": "Who works out the evaluation matrix before techno-commercial bids open for cases exceeding ₹10 lakh?",
+    "expected_answer": "The Tender Committee.",
+    "relevant_pages": [
+      119
+    ],
+    "section_reference": "12.24.2",
+    "category": "Authority and responsibility",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "MM010",
+    "document": "MMManual070922.pdf",
+    "question": "When an exceptional validity extension is sought, what minimum bid validity must be available from price-bid opening for EPC and non-EPC cases?",
+    "expected_answer": "30 days for EPC cases and 21 days for non-EPC cases.",
+    "relevant_pages": [
+      130
+    ],
+    "section_reference": "13.6.1",
+    "category": "Time limit",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "MM011",
+    "document": "MMManual070922.pdf",
+    "question": "For a foreign vendor in an ICB tender, which PO valuation types are automatically adopted?",
+    "expected_answer": "STIM or SPIM.",
+    "relevant_pages": [
+      141
+    ],
+    "section_reference": "15.5.1",
+    "category": "Direct factual",
+    "difficulty": "Easy"
+  },
+  {
+    "test_id": "MM012",
+    "document": "MMManual070922.pdf",
+    "question": "How must the sale date on stamp paper compare with the date the bank guarantee was executed?",
+    "expected_answer": "The stamp-paper sale date must be earlier.",
+    "relevant_pages": [
+      152
+    ],
+    "section_reference": "Bank guarantee checklist, item c",
+    "category": "Procedure",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "MM013",
+    "document": "MMManual070922.pdf",
+    "question": "Who gives an expert opinion if an exceptional relaxation of an Integrity Pact provision is considered essential?",
+    "expected_answer": "The Independent External Monitors.",
+    "relevant_pages": [
+      163
+    ],
+    "section_reference": "16.14.1.5",
+    "category": "Exception",
+    "difficulty": "Hard"
+  },
+  {
+    "test_id": "MM014",
+    "document": "MMManual070922.pdf",
+    "question": "For materials empanelment, whose back-up authority letter may a quoting vendor rely on?",
+    "expected_answer": "The concerned manufacturer’s.",
+    "relevant_pages": [
+      174
+    ],
+    "section_reference": "Empanelment commercial capabilities, item b",
+    "category": "Direct factual",
+    "difficulty": "Easy"
+  },
+  {
+    "test_id": "MM015",
+    "document": "MMManual070922.pdf",
+    "question": "What deadlines apply to completing a vendor banning enquiry after the Enquiry Officer is appointed and issuing the final order after the enquiry?",
+    "expected_answer": "Four months from appointment for the enquiry and two weeks from completion for the final order.",
+    "relevant_pages": [
+      185
+    ],
+    "section_reference": "Vendor banning enquiry, item e",
+    "category": "Time limit",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "MM016",
+    "document": "MMManual070922.pdf",
+    "question": "What point in time supplies the market rates used to price extra items?",
+    "expected_answer": "The commencement of execution of those items.",
+    "relevant_pages": [
+      196
+    ],
+    "section_reference": "Extra items, item c",
+    "category": "Procedure",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "MM017",
+    "document": "MMManual070922.pdf",
+    "question": "Whose approval is required before floating a tender for a sub-₹1 crore project if independent third-party inspection is essential?",
+    "expected_answer": "The concerned Director’s, with justified reasons.",
+    "relevant_pages": [
+      207
+    ],
+    "section_reference": "21.2.11",
+    "category": "Authority and responsibility",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "MM018",
+    "document": "MMManual070922.pdf",
+    "question": "Who certifies completed contractor work as the basis for progress payments on LSTK projects or works?",
+    "expected_answer": "The Project Manager or Project Coordinator.",
+    "relevant_pages": [
+      218
+    ],
+    "section_reference": "Progressive payments, item c",
+    "category": "Authority and responsibility",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "MM019",
+    "document": "MMManual070922.pdf",
+    "question": "Which document must accompany hazardous material at dispatch under row 17?",
+    "expected_answer": "The material safety data sheets.",
+    "relevant_pages": [
+      229
+    ],
+    "section_reference": "Dispatch documents, row 17",
+    "category": "Table-based",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "MM020",
+    "document": "MMManual070922.pdf",
+    "question": "What conditions mark a contract or purchase order as deemed closed?",
+    "expected_answer": "Delivery after adequate inspections and quality checks, completed payments, and no outstanding disputes.",
+    "relevant_pages": [
+      240
+    ],
+    "section_reference": "23.1.1",
+    "category": "Definition",
+    "difficulty": "Easy"
+  },
+  {
+    "test_id": "MM021",
+    "document": "MMManual070922.pdf",
+    "question": "Which items forming part of the main equipment are exempt from a Proprietary Article Certificate under 25.1.1?",
+    "expected_answer": "OEM spares, standby equipment and accessories.",
+    "relevant_pages": [
+      251
+    ],
+    "section_reference": "25.1.1",
+    "category": "Exception",
+    "difficulty": "Hard"
+  },
+  {
+    "test_id": "MM022",
+    "document": "MMManual070922.pdf",
+    "question": "Must ONGC import qualifying goods directly to use the zero customs duty provision for petroleum operations?",
+    "expected_answer": "No. It may buy on a High Sea Sale basis through an Indian supplier who imports the goods, subject to statutory guidelines.",
+    "relevant_pages": [
+      262
+    ],
+    "section_reference": "29.1.1",
+    "category": "Semantic paraphrasing",
+    "difficulty": "Hard"
+  },
+  {
+    "test_id": "MM023",
+    "document": "MMManual070922.pdf",
+    "question": "How do tender opening officers handle space left between entries for consecutive tenders?",
+    "expected_answer": "Cross it out, mark it “space/page cancelled” and initial it.",
+    "relevant_pages": [
+      273
+    ],
+    "section_reference": "Tender opening register instructions",
+    "category": "Procedure",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "MM024",
+    "document": "MMManual070922.pdf",
+    "question": "What date counts as publication when calculating the number of days for an e-tender?",
+    "expected_answer": "The scheduled RFx start date for participation.",
+    "relevant_pages": [
+      295
+    ],
+    "section_reference": "E-tender publication, item viii",
+    "category": "Clause-specific",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "MM025",
+    "document": "MMManual070922.pdf",
+    "question": "What purchase value limit is stated for the cancellation provision in section 7 of the purchase order terms?",
+    "expected_answer": "Up to ₹1 lakh.",
+    "relevant_pages": [
+      306
+    ],
+    "section_reference": "7.1, Cancellation of Purchase Order",
+    "category": "Clause-specific",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "MM026",
+    "document": "MMManual070922.pdf",
+    "question": "In the evaluation table for 12¼-inch bits, what weightage factor applies to usage at depths of 2,000 to 4,000 metres?",
+    "expected_answer": "0.15.",
+    "relevant_pages": [
+      317
+    ],
+    "section_reference": "Bit evaluation table, item 5.1",
+    "category": "Table-based",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "MM027",
+    "document": "MMManual070922.pdf",
+    "question": "Who identifies equipment insurance spares and who approves the list?",
+    "expected_answer": "The user department identifies them and Chief, Technical Services, approves the list.",
+    "relevant_pages": [
+      339
+    ],
+    "section_reference": "35.4.1",
+    "category": "Authority and responsibility",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "MM028",
+    "document": "MMManual070922.pdf",
+    "question": "What system control is required on a goods receipt when material quality needs external expert review?",
+    "expected_answer": "A flag blocking issue of the material until the technical expert approves its quality.",
+    "relevant_pages": [
+      350
+    ],
+    "section_reference": "Goods Receipt Voucher, item e",
+    "category": "Procedure",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "MM029",
+    "document": "MMManual070922.pdf",
+    "question": "How often at minimum must the condemnation and disposal board meet?",
+    "expected_answer": "At least once a month.",
+    "relevant_pages": [
+      365
+    ],
+    "section_reference": "Condemnation and disposal board, item e",
+    "category": "Time limit",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "MM030",
+    "document": "MMManual070922.pdf",
+    "question": "How far must projected consumption differ from historical consumption before the concerned key executive must be notified and approval sought before entry in ICE?",
+    "expected_answer": "More than 100 percent.",
+    "relevant_pages": [
+      391
+    ],
+    "section_reference": "41.2.2(a)",
+    "category": "Numerical threshold",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "CDA001",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "What entities besides ONGC Limited itself are included in the definition of the Company?",
+    "expected_answer": "Its wholly owned subsidiaries in India.",
+    "relevant_pages": [
+      8
+    ],
+    "section_reference": "3(a)",
+    "category": "Definition",
+    "difficulty": "Easy"
+  },
+  {
+    "test_id": "CDA002",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "Which level of government does the defined term Government refer to?",
+    "expected_answer": "The Central Government.",
+    "relevant_pages": [
+      9
+    ],
+    "section_reference": "3(g)",
+    "category": "Definition",
+    "difficulty": "Easy"
+  },
+  {
+    "test_id": "CDA003",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "What forms of departure count as termination under the defined term in the CDA Rules?",
+    "expected_answer": "Dismissal, removal or compulsory retirement imposed as a penalty under Rule 34.",
+    "relevant_pages": [
+      11
+    ],
+    "section_reference": "3(t)",
+    "category": "Definition",
+    "difficulty": "Easy"
+  },
+  {
+    "test_id": "CDA004",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "What duty does a supervisor have regarding the conduct of employees under their control?",
+    "expected_answer": "Take all possible steps to ensure their integrity and devotion to duty.",
+    "relevant_pages": [
+      12
+    ],
+    "section_reference": "4(2)(a)",
+    "category": "Authority and responsibility",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "CDA005",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "Unless expressly provided otherwise, who decides in which capacity and at what place an employee serves?",
+    "expected_answer": "The Company.",
+    "relevant_pages": [
+      13
+    ],
+    "section_reference": "5(1)",
+    "category": "Semantic paraphrasing",
+    "difficulty": "Hard"
+  },
+  {
+    "test_id": "CDA006",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "What post-retirement or post-resignation time window applies to the restriction on a functional director accepting a post with a firm that has or had business relations with ONGC?",
+    "expected_answer": "One year from retirement or resignation.",
+    "relevant_pages": [
+      14
+    ],
+    "section_reference": "Post-service employment, item a",
+    "category": "Time limit",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "CDA007",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "Who decides whether a movement or activity falls within the scope of Rule 8(1)?",
+    "expected_answer": "The Government.",
+    "relevant_pages": [
+      16
+    ],
+    "section_reference": "8(2)",
+    "category": "Authority and responsibility",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "CDA008",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "Which statutory provision supplies the meaning of strike for the CDA demonstration and strikes rule?",
+    "expected_answer": "Section 2(q) of the Industrial Disputes Act, 1947.",
+    "relevant_pages": [
+      17
+    ],
+    "section_reference": "10, Explanation",
+    "category": "Clause-specific",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "CDA009",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "What exception protects an employee speaking as an office bearer of a recognised union on service conditions?",
+    "expected_answer": "Bona fide expression of views to safeguard or improve employees’ conditions of service.",
+    "relevant_pages": [
+      19
+    ],
+    "section_reference": "12, proviso (ii)",
+    "category": "Exception",
+    "difficulty": "Hard"
+  },
+  {
+    "test_id": "CDA010",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "Does leaving ONGC remove the requirement for prior sanction before disclosing information on company activities?",
+    "expected_answer": "No. The previous sanction of the Competent Authority is still required.",
+    "relevant_pages": [
+      20
+    ],
+    "section_reference": "14(1)",
+    "category": "Semantic paraphrasing",
+    "difficulty": "Hard"
+  },
+  {
+    "test_id": "CDA011",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "What must an employee obtain before helping raise collections in kind for an outside cause?",
+    "expected_answer": "Previous sanction of the Company or an authority specified for that purpose.",
+    "relevant_pages": [
+      22
+    ],
+    "section_reference": "15",
+    "category": "Procedure",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "CDA012",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "When do repeated gifts from one source over 12 months trigger reporting to the Competent Authority?",
+    "expected_answer": "When their aggregate value exceeds ₹2,500.",
+    "relevant_pages": [
+      23
+    ],
+    "section_reference": "16(a), aggregate-gift proviso",
+    "category": "Numerical threshold",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "CDA013",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "Which kinds of outside work may an employee undertake without prior sanction if official duties do not suffer?",
+    "expected_answer": "Honorary social or charitable work, or occasional literary, artistic or scientific work.",
+    "relevant_pages": [
+      24
+    ],
+    "section_reference": "18(1)",
+    "category": "Exception",
+    "difficulty": "Hard"
+  },
+  {
+    "test_id": "CDA014",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "Which counterparties are listed in the ordinary-course-of-business exception to the borrowing and lending restriction?",
+    "expected_answer": "A bank, LIC or a firm.",
+    "relevant_pages": [
+      25
+    ],
+    "section_reference": "19(1)",
+    "category": "Exception",
+    "difficulty": "Hard"
+  },
+  {
+    "test_id": "CDA015",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "What annual securities-transaction threshold does the table specify for the unionised category?",
+    "expected_answer": "Transactions exceeding ₹25,000 in a calendar year.",
+    "relevant_pages": [
+      26
+    ],
+    "section_reference": "19, investment reporting table",
+    "category": "Table-based",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "CDA016",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "How is capitation paid to secure admission for an employee’s ward treated for reporting purposes?",
+    "expected_answer": "As a financial transaction to be reported to the concerned authority.",
+    "relevant_pages": [
+      29
+    ],
+    "section_reference": "22, Note 2",
+    "category": "Clause-specific",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "CDA017",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "By what date is the annual full statement of movable and immovable property due under the note to the property-return rule?",
+    "expected_answer": "30 April each year.",
+    "relevant_pages": [
+      30
+    ],
+    "section_reference": "22(5), Note",
+    "category": "Time limit",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "CDA018",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "Who must an arrested or convicted employee inform promptly?",
+    "expected_answer": "Their departmental superiors.",
+    "relevant_pages": [
+      31
+    ],
+    "section_reference": "24",
+    "category": "Procedure",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "CDA019",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "What must an employee do if they marry a person who is not an Indian national?",
+    "expected_answer": "Inform the Company forthwith.",
+    "relevant_pages": [
+      33
+    ],
+    "section_reference": "27(2)",
+    "category": "Direct factual",
+    "difficulty": "Easy"
+  },
+  {
+    "test_id": "CDA020",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "What is required before forwarding a study application to a foreign university or institution?",
+    "expected_answer": "Prior permission of the Competent Authority.",
+    "relevant_pages": [
+      34
+    ],
+    "section_reference": "30(3)",
+    "category": "Procedure",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "CDA021",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "What is the default headquarters of a suspended employee?",
+    "expected_answer": "The station where they were posted immediately before the suspension order was issued.",
+    "relevant_pages": [
+      37
+    ],
+    "section_reference": "33(5)(d)",
+    "category": "Direct factual",
+    "difficulty": "Easy"
+  },
+  {
+    "test_id": "CDA022",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "What is the maximum duration for reduction by a stage in the pay scale to qualify under Rule 34(vi) as a minor penalty?",
+    "expected_answer": "Three years, without cumulative effect or adverse effect on terminal benefits.",
+    "relevant_pages": [
+      38
+    ],
+    "section_reference": "34(vi)",
+    "category": "Numerical threshold",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "CDA023",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "Who may impose the Rule 34 penalties under Rule 35(1)?",
+    "expected_answer": "The Disciplinary Authority specified in Schedule I or an authority higher than it.",
+    "relevant_pages": [
+      40
+    ],
+    "section_reference": "35(1)",
+    "category": "Authority and responsibility",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "CDA024",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "What is the ordinary period for the charged employee to appear before the Inquiring Authority after receiving the charge articles and imputation statement?",
+    "expected_answer": "Within ten working days.",
+    "relevant_pages": [
+      43
+    ],
+    "section_reference": "36(7)",
+    "category": "Time limit",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "CDA025",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "Who communicates orders containing disciplinary, appellate or reviewing findings to the employee, and in what form?",
+    "expected_answer": "Chief, Employee Relations, or an executive under that chief of at least General Manager rank, communicates them in writing.",
+    "relevant_pages": [
+      52
+    ],
+    "section_reference": "39",
+    "category": "Authority and responsibility",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "CDA026",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "How long after receiving a premature retirement order may an employee request review?",
+    "expected_answer": "Within 30 days.",
+    "relevant_pages": [
+      56
+    ],
+    "section_reference": "Premature retirement, sub-rule (4)",
+    "category": "Time limit",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "CDA027",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "What is the ordinary filing deadline for an appeal after receipt of a copy of the challenged order?",
+    "expected_answer": "45 days.",
+    "relevant_pages": [
+      60
+    ],
+    "section_reference": "47",
+    "category": "Time limit",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "CDA028",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "In a suspension appeal, what decision must the Appellate Authority make under Rule 51(1)?",
+    "expected_answer": "Assess whether suspension is justified under Rule 33 and the circumstances, then confirm or revoke it.",
+    "relevant_pages": [
+      62
+    ],
+    "section_reference": "51(1)",
+    "category": "Procedure",
+    "difficulty": "Moderate"
+  },
+  {
+    "test_id": "CDA029",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "What kind of newly surfaced information can trigger a Board review under Rule 55?",
+    "expected_answer": "Previously unavailable or unproducible material or evidence that changes the nature of the case.",
+    "relevant_pages": [
+      65
+    ],
+    "section_reference": "55(1)",
+    "category": "Semantic paraphrasing",
+    "difficulty": "Hard"
+  },
+  {
+    "test_id": "CDA030",
+    "document": "ONGC Discipline and appeal rules.pdf",
+    "question": "For E1 to E3 minor penalties, what does the table list as the appellate authority?",
+    "expected_answer": "The next higher authority.",
+    "relevant_pages": [
+      68
+    ],
+    "section_reference": "Schedule I, Annexure A",
+    "category": "Table-based",
+    "difficulty": "Moderate"
+  }
+]

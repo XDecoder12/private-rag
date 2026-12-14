@@ -1,0 +1,13 @@
+{
+  "chunk_size": 1000,
+  "overlap": 150,
+  "batch_size": 32,
+  "top_k": 5,
+  "query_passes": 3,
+  "timeout_seconds": 600,
+  "models": [
+    {"id": "nomic-embed-text:latest", "name": "Nomic Embed Text", "dimensions": 768, "document_prefix": "search_document: ", "query_prefix": "search_query: "},
+    {"id": "qwen3-embedding:0.6b", "name": "Qwen3 Embedding 0.6B", "dimensions": 1024, "document_prefix": "", "query_prefix": "Instruct: Given a question, retrieve policy passages that answer it.\nQuery: "},
+    {"id": "bge-m3:latest", "name": "BGE-M3", "dimensions": 1024, "document_prefix": "", "query_prefix": ""}
+  ]
+}

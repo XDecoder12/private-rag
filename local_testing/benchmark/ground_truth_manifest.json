@@ -1,0 +1,13 @@
+{
+  "ground_truth_sha256": "010c88de2b224bf977fa17ac2c611c8c29e6fbfb4178e11d0c546a809cc87727",
+  "documents": {
+    "MMManual070922.pdf": {
+      "pages": 433,
+      "sha256": "9d371afca86b7717b24dd57677e657cb9a60c54a327ba9ac1b8f6e320c2fe428"
+    },
+    "ONGC Discipline and appeal rules.pdf": {
+      "pages": 103,
+      "sha256": "906d7c181f4eec71ef0cc47bfc04b8f192e353de9f5b6087e10b90da806d01d4"
+    }
+  }
+}
