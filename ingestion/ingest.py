@@ -9,7 +9,7 @@ from ingestion.loader import SUPPORTED_EXTENSIONS, UPLOAD_DIR, validate_document
 from ingestion.extractor import extract_document
 from ingestion.chunker import chunk_pages
 from ingestion.embedder import Embedder
-from retrieval.vector_store import VectorStore, COLLECTION_NAME
+from retrieval.vector_store import VectorStore
 
 
 EMBEDDING_BATCH_SIZE = 32
@@ -17,9 +17,9 @@ EMBEDDING_BATCH_SIZE = 32
 
 class DocumentIngestor:
 
-    def __init__(self):
+    def __init__(self, *, vector_store=None):
         self.embedder = Embedder()
-        self.vector_store = VectorStore()
+        self.vector_store = VectorStore() if vector_store is None else vector_store
 
     def generate_document_id(self, file_path: Path) -> str:
 
@@ -89,7 +89,7 @@ class DocumentIngestor:
         while True:
 
             records, next_offset = self.vector_store.client.scroll(
-                collection_name=COLLECTION_NAME,
+                collection_name=self.vector_store.collection_name,
                 scroll_filter=query_filter,
                 limit=256,
                 offset=offset,
@@ -156,7 +156,7 @@ class DocumentIngestor:
             return 0
 
         self.vector_store.client.delete(
-            collection_name=COLLECTION_NAME,
+            collection_name=self.vector_store.collection_name,
             points_selector=models.PointIdsList(
                 points=obsolete_ids
             ),

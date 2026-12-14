@@ -53,10 +53,10 @@ class Retriever:
     # INITIALIZATION
     # =============================================
 
-    def __init__(self):
+    def __init__(self, *, vector_store=None):
 
         self.embedder = Embedder()
-        self.vector_store = VectorStore()
+        self.vector_store = VectorStore() if vector_store is None else vector_store
 
     # =============================================
     # TOKENIZATION

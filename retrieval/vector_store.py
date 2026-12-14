@@ -29,19 +29,21 @@ def _tokenize(text: str) -> list[str]:
 
 class VectorStore:
 
-    def __init__(self):
-        self.client = QdrantClient(url=QDRANT_URL)
-        self.create_collection()
-        self.ensure_payload_indexes()
+    def __init__(self, *, collection_name=None, read_only=False, timeout=None):
+        self.collection_name = COLLECTION_NAME if collection_name is None else collection_name
+        self.client = QdrantClient(url=QDRANT_URL, timeout=timeout)
+        if not read_only:
+            self.create_collection()
+        self.ensure_payload_indexes(create_missing=not read_only)
 
     # =============================================
     # COLLECTION
     # =============================================
 
     def create_collection(self):
-        if not self.client.collection_exists(COLLECTION_NAME):
+        if not self.client.collection_exists(self.collection_name):
             self.client.create_collection(
-                collection_name=COLLECTION_NAME,
+                collection_name=self.collection_name,
                 vectors_config=models.VectorParams(
                     size=VECTOR_SIZE,
                     distance=models.Distance.COSINE
@@ -51,9 +53,9 @@ class VectorStore:
         else:
             print("Collection already exists!")
 
-    def ensure_payload_indexes(self):
+    def ensure_payload_indexes(self, *, create_missing=True):
         """Create missing indexes and report incompatible existing definitions."""
-        schema = self.client.get_collection(COLLECTION_NAME).payload_schema or {}
+        schema = self.client.get_collection(self.collection_name).payload_schema or {}
         keyword_fields = ("document_id", "filename", "content_type", "reporting_scope", "table_id")
         expected = dict.fromkeys(keyword_fields, models.PayloadSchemaType.KEYWORD)
         expected["page"] = models.PayloadSchemaType.INTEGER
@@ -63,6 +65,10 @@ class VectorStore:
         for field, field_type in expected.items():
             index = schema.get(field)
             if index is None:
+                if not create_missing:
+                    if field == "text":
+                        self._bm25_issue = "Native BM25 requires a scored Qdrant 'text' index."
+                    continue
                 definition = field_type
                 if field == "text":
                     definition = models.TextIndexParams(
@@ -74,7 +80,7 @@ class VectorStore:
                         scoring=True,
                     )
                 self.client.create_payload_index(
-                    collection_name=COLLECTION_NAME, field_name=field,
+                    collection_name=self.collection_name, field_name=field,
                     field_schema=definition, wait=True,
                 )
                 continue
@@ -138,7 +144,7 @@ class VectorStore:
         for i in range(0, len(points), batch_size):
             batch = points[i:i + batch_size]
             self.client.upsert(
-                collection_name=COLLECTION_NAME,
+                collection_name=self.collection_name,
                 points=batch,
                 wait=True
             )
@@ -154,7 +160,7 @@ class VectorStore:
 
     def delete_document(self, document_id):
         self.client.delete(
-            collection_name=COLLECTION_NAME,
+            collection_name=self.collection_name,
             points_selector=models.FilterSelector(
                 filter=models.Filter(must=[
                     models.FieldCondition(
@@ -234,7 +240,7 @@ class VectorStore:
             reporting_scope=reporting_scope
         )
         results = self.client.query_points(
-            collection_name=COLLECTION_NAME,
+            collection_name=self.collection_name,
             query=query_vector,
             query_filter=query_filter,
             limit=top_k,
@@ -265,7 +271,7 @@ class VectorStore:
             reporting_scope=reporting_scope
         )
         results = self.client.query_points(
-            collection_name=COLLECTION_NAME,
+            collection_name=self.collection_name,
             query=models.TextQuery(text=query),
             using="text",
             query_filter=query_filter,
@@ -299,7 +305,7 @@ class VectorStore:
         )
 
         points, _ = self.client.scroll(
-            collection_name=COLLECTION_NAME,
+            collection_name=self.collection_name,
             scroll_filter=text_filter,
             limit=max(top_k * 10, 100),
             with_payload=True,
@@ -400,7 +406,7 @@ class VectorStore:
             ])
 
             points, _ = self.client.scroll(
-                collection_name=COLLECTION_NAME,
+                collection_name=self.collection_name,
                 scroll_filter=scroll_filter,
                 limit=200,
                 with_payload=True,

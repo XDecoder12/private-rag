@@ -69,3 +69,21 @@ When the host is ready for testing, docker compose up starts the existing Qdrant
 The existing live text index inspected during integration lacks BM25 scoring. Hybrid retrieval on that collection will report the incompatibility until a non-destructive migration to a separately verified BM25-enabled collection is completed. Do not replace indexes or delete the existing collection. Dense retrieval is still available.
 
 Before shared deployment, validate the full upload, retrieval and answer workflow on the chosen Windows host with its local models and synthetic documents. Verify browser access using the frontend when available, restrict the application entry point to the approved network, configure internal HTTPS and test that Qdrant and Ollama are not directly reachable by users. The frontend, host network rules and certificates require the team and network administrator.
+
+### HR and MM manuals
+
+Place the approved PDFs in this checkout's `data/uploads` directory and run
+these commands with the backend's Python environment, local Ollama (Nomic), and
+the same Qdrant settings used by the backend.
+
+- HR uses `ONGC Discipline and appeal rules.pdf`. Index it with
+  `python -m app.corpus_adapters.manuals hr`.
+- MM uses `MMManual070922.pdf`. Index it with
+  `python -m app.corpus_adapters.manuals mm`.
+
+Each command builds a separate Qdrant index and publishes its chat alias after
+ingestion completes. A subsequent command skips an already published index.
+Use `"corpus": "hr"` or `"corpus": "mm"` in `POST /chat/retrieve` (dense or
+hybrid) or `POST /chat/ask` (hybrid). Both accept `"pipeline": "hardcoded"`
+or use it by default. The manuals can be disabled with
+`RAG_DISABLED_PIPELINES=hr:hardcoded,mm:hardcoded`.
