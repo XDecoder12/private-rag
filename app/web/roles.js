@@ -37,6 +37,27 @@ async function dashboard(){
  const corp=collectionSelect('manuals');corp.id='corpus';$('#pipeline').replaceWith(corp);
  $('#upload').hidden=viewer.role!=='Admin';
  if(viewer.role==='Admin'){
+ const pipeline = document.createElement('select');
+ pipeline.id = 'pipeline';
+ pipeline.setAttribute('aria-label', 'Chat pipeline');
+ pipeline.add(new Option('Default pipeline', ''));
+ corp.after(pipeline);
+ pipeline.disabled = true;
+ api('/chat/pipelines').then(({ choices, unavailable }) => {
+   const labels = {hardcoded: 'Standard', langchain_v2: 'LangChain v2', shared: 'Shared retriever'};
+   function showPipelines() {
+     pipeline.replaceChildren(new Option('Default pipeline', ''));
+     for (const name of choices[corp.value] ?? []) {
+       const disabled = unavailable.includes(name);
+       const option = new Option((labels[name] ?? name) + (disabled ? ' (index unavailable)' : ''), name);
+       option.disabled = disabled;
+       pipeline.add(option);
+     }
+     pipeline.disabled = false;
+   }
+   corp.addEventListener('change', showPipelines);
+   showPipelines();
+ }).catch(error => { $('#notice').textContent = error.message; });
  const dest=collectionSelect('manuals');dest.id='uploadCorpus';dest.title='Upload destination';
  const label=make('label','Upload to ');label.append(dest);$('#upload').before(label);
  }

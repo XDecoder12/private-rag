@@ -5,8 +5,10 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from app.chat_pipelines import resolve_pipeline
-from generation.llm import LLMService
+from app.access import CORPORA, admin
+from app.config import QDRANT_URL
+from qdrant_client import QdrantClient
+from app.chat_pipelines import DISABLED_PIPELINES, PIPELINES
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
 
@@ -25,6 +27,26 @@ class AskRequest(BaseModel):
     top_k: int = Field(default=5, ge=1, le=20)
     corpus: str = Field(default="ongc", min_length=1)
     pipeline: str | None = Field(default=None, min_length=1)
+
+
+@router.get("/pipelines")
+def pipeline_choices(request: Request):
+    admin(request)
+    choices = {}
+    client = QdrantClient(url=QDRANT_URL, timeout=3)
+    try:
+        v2_ready = client.collection_exists("ongc_knowledge_base_v2")
+    except Exception:
+        v2_ready = False
+    finally:
+        client.close()
+    for corpus in CORPORA:
+        key = "ongc" if corpus == "annual" else corpus
+        choices[corpus] = [
+            name for name in PIPELINES.get(key, {})
+            if f"{key}:{name}" not in DISABLED_PIPELINES
+        ] + ["shared"]
+    return {"choices": choices, "unavailable": [] if v2_ready else ["langchain_v2"]}
 
 
 @router.post("/retrieve")

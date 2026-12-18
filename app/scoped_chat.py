@@ -7,21 +7,28 @@ from generation.llm import LLMService
 
 def search(request, corpus, query, limit, mode, pipeline=None):
     user = identity(request)
+    if pipeline is not None and user["role"] != "Admin":
+        raise HTTPException(403, "Only administrators can choose a pipeline.")
     if corpus == "ongc":
         corpus = "annual"
     if corpus not in CORPORA:
         raise HTTPException(422, "Unknown collection.")
+    key = "ongc" if corpus == "annual" else corpus
+    adapter = None
+    if pipeline != "shared" and (key in PIPELINES or pipeline is not None):
+        adapter = resolve_pipeline(key, pipeline)
     docs = catalog(user, indexed_documents()["documents"])
     allowed = {doc["document_id"] for doc in docs if doc["allowed"] and doc["corpus"] == corpus}
     if not allowed:
         return []
-    key = "ongc" if corpus == "annual" else corpus
-    if key in PIPELINES:
-        adapter = resolve_pipeline(key, pipeline)
+    if adapter is not None:
         settings = {"query":query, "top_k":limit, "mode":mode}
         if key == "ongc" and adapter is PIPELINES["ongc"]["hardcoded"]:
             settings["document_ids"] = list(allowed)
-        hits = adapter.retrieve(**settings)
+        try:
+            hits = adapter.retrieve(**settings)
+        except RuntimeError as exc:
+            raise HTTPException(503, str(exc)) from exc
     else:
         hits = Retriever().retrieve(query=query, top_k=limit, document_ids=list(allowed), mode=mode)
     return [hit for hit in hits if hit.get("document_id") in allowed][:limit]

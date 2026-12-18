@@ -17,7 +17,7 @@ for (let n = 1; n <= 20; n++) $("#limit").add(new Option(n + " hits", n));
 async function api(url, options) {
   const response = await fetch(url, { cache: "no-store", ...options });
   const data = await response.json().catch(() => null);
-  if (!response.ok || !data) {
+  if (!response.ok) {
     const detail = data?.detail;
     throw Error(typeof detail === "string" ? detail : detail?.message || detail?.[0]?.msg ||
       "Request failed (" + response.status + "). Check the local services.");
@@ -95,6 +95,8 @@ $("form").onsubmit = async event => {
   const ask = mode === "ask" || mode === "brief";
   const payload = { query, mode: mode === "dense" ? "dense" : "hybrid" };
   payload.corpus = $("#corpus").value;
+  const pipeline = $("#pipeline")?.value;
+  if (pipeline) payload.pipeline = pipeline;
   if ($("#limit").value) payload.top_k = Number($("#limit").value);
   if (!chat.turns.length) chats.unshift(chat);
   const turn = { query, preview: true };
