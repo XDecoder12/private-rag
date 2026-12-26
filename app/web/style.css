@@ -71,3 +71,23 @@ header{padding:10px 4%}
 #login label{display:grid;gap:4px}
 #login input{border:1px solid var(--line)}
 @media(max-width:760px){header,article{flex-wrap:wrap}.brand{min-width:0}}
+
+/* Keep the search context and supporting evidence readable at narrow widths. */
+.evidence-note {color:#52675f;font-size:13px;margin:12px 0}
+.scope {color:#49605b;font-size:13px;margin:10px 0;overflow-wrap:anywhere}
+.stop {border:1px solid var(--line);color:var(--green);margin-bottom:10px}
+.table-scroll {overflow:auto;max-width:100%;margin:12px 0}
+.table-scroll table {border-collapse:collapse;width:100%;text-align:right;font-variant-numeric:tabular-nums}
+.table-scroll caption {text-align:left;padding-bottom:6px;font-weight:600}
+.table-scroll :is(th,td) {padding:8px 10px;border:1px solid var(--line);min-width:7rem}
+.table-scroll tr>:first-child {text-align:left;min-width:12rem}
+.table-scroll th,.table-scroll tr:nth-child(even) {background:#eff6f1}
+#list article>div {min-width:0;overflow-wrap:anywhere}
+#chat .tools {flex-wrap:wrap}
+#login select {max-width:100%}
+@media(max-width:760px){
+  #chat .tools select {max-width:100%;min-width:0;flex:1 1 42%;min-height:42px}
+  #chat #send {width:42px;height:42px}
+  #list article select,header select {max-width:100%}
+  #list article>div {width:100%}
+}
