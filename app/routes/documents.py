@@ -1,3 +1,5 @@
+from fastapi import Request
+from app.access import admin, catalog, identity, classify, CORPORA
 import uuid
 from functools import lru_cache
 from pathlib import Path
@@ -20,7 +22,10 @@ def document_repository():
 
 
 @router.post("/upload")
-async def upload_document(file: UploadFile = File(...)):
+def upload_document(request: Request, file: UploadFile = File(...), corpus: str='annual'):
+    admin(request)
+    if corpus not in CORPORA:
+        raise HTTPException(422, 'Unknown collection.')
     if not file.filename:
         raise HTTPException(status_code=400, detail="Filename is required.")
 
@@ -32,7 +37,7 @@ async def upload_document(file: UploadFile = File(...)):
             detail=f"Unsupported file format: {extension}. Allowed: {sorted(SUPPORTED_EXTENSIONS)}",
         )
 
-    content = await file.read()
+    content = file.file.read(MAX_FILE_SIZE + 1)
     if not content:
         raise HTTPException(status_code=400, detail="Uploaded file is empty.")
     if len(content) > MAX_FILE_SIZE:
@@ -44,6 +49,7 @@ async def upload_document(file: UploadFile = File(...)):
     repository = document_repository()
     repository.create(document_id, safe_name, saved_path.name)
 
+    classify(request, document_id, corpus, False)
     ingestor = None
     try:
         saved_path.write_bytes(content)
@@ -84,7 +90,11 @@ async def upload_document(file: UploadFile = File(...)):
 
 
 @router.get("")
-def list_documents():
+def list_documents(request: Request):
+    user = identity(request)
+    return {'documents':catalog(user,indexed_documents()['documents'])}
+
+def indexed_documents():
     store = VectorStore()
     docs: dict[str, dict] = {}
     offset = None
@@ -131,7 +141,8 @@ def list_documents():
 
 
 @router.delete("/{document_id}")
-def delete_document(document_id: str):
+def delete_document(document_id: str, request: Request):
+    admin(request)
     repository = document_repository()
     record = repository.get(document_id)
     if record and not repository.begin_delete(document_id):

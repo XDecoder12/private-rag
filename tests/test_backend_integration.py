@@ -15,7 +15,13 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr("app.routes.documents.UPLOAD_DIR", upload_dir)
     repo = DocumentRepository(tmp_path / "db" / "documents.sqlite3")
     monkeypatch.setattr("app.routes.documents.document_repository", lambda: repo)
-    return TestClient(app)
+    from app import access
+    monkeypatch.setattr(access,"DOCUMENT_DB_PATH",tmp_path/"access-test.db")
+    with access.database() as db:
+        db.execute("INSERT INTO users VALUES(?,?,?,?)",("tester","Admin",b"test",access.digest("test",b"test")))
+    client = TestClient(app)
+    assert client.post("/access/login",json={"name":"tester","role":"Admin","password":"test"}).is_success
+    return client
 
 
 def test_upload_calls_document_ingestor(client):
@@ -121,7 +127,7 @@ def test_legacy_qdrant_documents_are_listed(client):
         response = client.get("/documents")
     assert response.status_code == 200
     assert response.json()["documents"] == [
-        {"document_id": "legacy", "filename": "legacy.pdf", "chunk_count": 1}
+        {"document_id": "legacy", "filename": "legacy.pdf", "chunk_count": 1, "corpus":"annual", "allowed":True, "shared":False, "status_request":""}
     ]
 
 

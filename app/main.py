@@ -1,3 +1,6 @@
+from pathlib import Path
+
+from fastapi.staticfiles import StaticFiles
 from fastapi import FastAPI
 from qdrant_client import QdrantClient
 
@@ -11,8 +14,11 @@ app = FastAPI(
     version="0.1.0",
 )
 
+from app.access import router as access_router
+app.include_router(access_router)
 app.include_router(documents.router)
 app.include_router(chat.router)
+app.mount("/ui", StaticFiles(directory=Path(__file__).with_name("web"), html=True), name="ui")
 
 
 @app.on_event("startup")

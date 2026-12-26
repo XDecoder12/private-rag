@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in &middot; Private RAG</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body {
+  min-height:100dvh; grid-template-columns:1fr; place-items:center;
+  padding:32px 16px; isolation:isolate;
+  background:radial-gradient(ellipse at 0 15%,#d5eee1,transparent 50%),
+             radial-gradient(ellipse at 100% 85%,#d0ebdf,transparent 50%),#f9faf6;
+}
+.scene {position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+main {width:min(408px,100%);min-width:0}
+main .brand {justify-content:center;color:var(--green);padding:0;font-size:19px}
+main .brand svg {color:var(--green)}
+h1 {text-align:center;margin:10px 0 24px}
+#login {display:grid;gap:17px;padding:clamp(20px,4vw,32px);box-shadow:0 16px 55px #143e3112}
+#login label {font-size:14px;font-weight:500;gap:6px;grid-template-columns:minmax(0,1fr)}
+#login :is(input,select,button) {width:100%;min-height:44px}
+#login button {background:var(--green);color:white;font-weight:600;margin-top:4px}
+#login button:hover {background:#12483e}
+#login p:empty {display:none}
+#login p {color:#962e25}
+@media(max-width:850px){.motifs{display:none}}
+</style>
+</head>
+<body>
+<svg class="scene" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+   <circle cx="2" cy="2" r="1" fill="#116351" opacity=".12"/>
+  </pattern>
+  <g id="tile" stroke="#8dbbaa" stroke-width="1.3">
+   <rect x="-40" y="-40" width="80" height="80" rx="21" fill="#f9fffcee"/>
+  </g>
+  <g id="route" fill="none" stroke="#78ac98">
+   <circle r="265" opacity=".32"/><circle r="205" stroke-dasharray="5 7"/>
+   <circle r="146" opacity=".32"/>
+   <g fill="#8bc5ad"><circle cx="205" r="5"/><circle cy="-146" r="4"/><circle cx="-205" r="6"/><circle cy="265" r="5"/></g>
+  </g>
+ </defs>
+ <rect width="100%" height="100%" fill="url(#dots)"/>
+ <g class="motifs" stroke="#317f6a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" fill="none" opacity=".74">
+  <svg x="15%" y="45%" width="1" height="1" overflow="visible">
+   <use href="#route" stroke-width="1"/>
+   <g transform="translate(-55 -136) rotate(-10)">
+    <use href="#tile"/><path d="M-14 -19H5L15 -9V19H-14Z M5 -19V-9H15 M-7 0H8M-7 8H4"/>
+   </g>
+   <g transform="translate(78 190) rotate(9)">
+    <use href="#tile"/><circle cx="-4" cy="-4" r="13"/><path d="M6 6L18 18"/>
+   </g>
+  </svg>
+  <svg x="85%" y="55%" width="1" height="1" overflow="visible">
+   <use href="#route" transform="rotate(165)" stroke-width="1"/>
+   <g transform="translate(-78 -190) rotate(10)">
+    <use href="#tile"/><path d="M-19 -9Q-19 -16 -12 -16H12Q19 -16 19 -9V5Q19 12 12 12H-5L-15 20V12Q-19 11 -19 5Z M-9 -5H9M-9 2H3"/>
+   </g>
+   <g transform="translate(55 136) rotate(-9)">
+    <use href="#tile"/><rect x="-15" y="-4" width="30" height="23" rx="5"/><path d="M-9 -4V-10A9 9 0 0 1 9 -10V-4M0 5V10"/>
+   </g>
+  </svg>
+ </g>
+</svg>
+<main>
+<strong class="brand"><svg width="30" height="32" viewBox="0 0 30 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path d="M2 9 15 2 28 9 15 16Z" fill="currentColor"/><path d="m2 15 13 7 13-7M2 21l13 7 13-7"/></svg>Private RAG</strong>
+<h1>Sign in</h1>
+<form id="login"><label>Workspace role <select name="role"><option>Admin</option><option>Employee</option><option>Student/Researcher</option></select></label><label>Username <input name="name" required autocomplete="username"></label><label>Password <input name="password" required type="password" autocomplete="current-password"></label><button>Sign in</button><p role="alert"></p></form></main><script>
+const form=document.querySelector('form');
+form.onsubmit=async event=>{
+ event.preventDefault();
+ const button=form.querySelector('button');button.disabled=true;
+ try {
+ const r=await fetch('/access/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});
+ if(!r.ok)throw Error(r.status===401?'Check your username, password and role.':'Sign-in service unavailable.');
+ location.replace('/ui/');
+ }catch(e){form.querySelector('p').textContent=e.message}finally{button.disabled=false}
+};
+</script></body></html>
