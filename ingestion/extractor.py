@@ -277,6 +277,15 @@ def extract_document(file_path: str | Path) -> list[dict]:
     if extension == ".docx":
         return extract_docx(path)
 
+    if extension == ".txt":
+        try:
+            text = path.read_text(encoding="utf-8-sig").strip()
+        except UnicodeDecodeError as exc:
+            raise ValueError("Text files must use UTF-8 encoding.") from exc
+        if not text:
+            raise ValueError("No readable content found in text file.")
+        return [{"page": None, "text": text, "tables": [], "table_metadata": []}]
+
     raise ValueError(
         f"Unsupported document format: {extension}"
     )

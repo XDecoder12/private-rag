@@ -1,14 +1,10 @@
 
 from pathlib import Path
 
-# Project root directory
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-
-# Where uploaded documents are stored
-UPLOAD_DIR = PROJECT_ROOT / "data" / "uploads"
+from app.config import PROJECT_ROOT, UPLOAD_DIR
 
 # Supported document formats
-SUPPORTED_EXTENSIONS = {".pdf", ".docx"}
+SUPPORTED_EXTENSIONS = {".pdf", ".docx", ".txt"}
 
 # Maximum file size: 50 MB
 MAX_FILE_SIZE = 50 * 1024 * 1024

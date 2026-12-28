@@ -1,0 +1,12 @@
+*
+!requirements.txt
+!app/
+!app/**
+!ingestion/
+!ingestion/**
+!retrieval/
+!retrieval/**
+!generation/
+!generation/**
+**/__pycache__/
+**/*.pyc

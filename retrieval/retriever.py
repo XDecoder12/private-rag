@@ -53,10 +53,10 @@ class Retriever:
     # INITIALIZATION
     # =============================================
 
-    def __init__(self):
+    def __init__(self, *, vector_store=None):
 
         self.embedder = Embedder()
-        self.vector_store = VectorStore()
+        self.vector_store = VectorStore() if vector_store is None else vector_store
 
     # =============================================
     # TOKENIZATION
@@ -647,7 +647,8 @@ class Retriever:
         self,
         query,
         top_k=5,
-        document_ids=None
+        document_ids=None,
+        mode="hybrid",
     ):
 
         if not query or not query.strip():
@@ -655,9 +656,20 @@ class Retriever:
                 "Query cannot be empty."
             )
 
-        if top_k < 1:
+        if isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 1:
             raise ValueError(
-                "top_k must be at least 1."
+                "top_k must be a positive integer."
+            )
+
+        if mode not in ("dense", "hybrid"):
+            raise ValueError("mode must be 'hybrid' or 'dense'.")
+        if document_ids is not None and not document_ids:
+            return []
+        if mode == "dense":
+            return self.vector_store.search(
+                query_vector=self.embedder.embed_query(query),
+                top_k=top_k,
+                document_ids=document_ids,
             )
 
         # Original query + financial expansions

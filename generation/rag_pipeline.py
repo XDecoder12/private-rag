@@ -226,7 +226,6 @@ class RAGPipeline:
 
         question = question.strip()
 
-        print("\n[QUESTION]", question)
 
         scope = requested_scope(question)
 
@@ -304,65 +303,6 @@ class RAGPipeline:
                 ),
                 "sources": []
             }
-
-        # ==========================================
-        # STEP 4: DISPLAY RETRIEVED CONTEXT
-        # ==========================================
-
-        print("\n" + "=" * 80)
-        print("RETRIEVED CONTEXT")
-        print("=" * 80)
-
-        print("Total chunks retrieved:", len(retrieved_chunks))
-
-        for index, chunk in enumerate(
-            retrieved_chunks,
-            start=1
-        ):
-
-            print(f"\n--- CHUNK {index} ---")
-
-            print("Document:", chunk.get("filename"))
-            print("Page:", chunk.get("page"))
-            print("Chunk ID:", chunk.get("chunk_id"))
-            print("Content Type:", chunk.get("content_type"))
-            print("Table ID:", chunk.get("table_id"))
-            print("Reporting Scope:", chunk.get("reporting_scope"))
-            print("Unit:", chunk.get("unit"))
-
-            print(
-                "Vector Score:",
-                round(
-                    chunk.get(
-                        "vector_score",
-                        chunk.get("score", 0)
-                    ),
-                    4
-                )
-            )
-
-            print(
-                "Keyword Score:",
-                chunk.get("keyword_score")
-            )
-
-            print(
-                "Metric Score:",
-                chunk.get("metric_score")
-            )
-
-            print(
-                "Year Score:",
-                chunk.get("year_score")
-            )
-
-            print(
-                "Final Reranking Score:",
-                chunk.get("rerank_score")
-            )
-
-            print("\nText:")
-            print(chunk.get("text", ""))
 
         # ==========================================
         # STEP 5: BUILD LLM CONTEXT
