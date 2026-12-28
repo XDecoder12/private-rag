@@ -1,9 +1,9 @@
 from unittest.mock import Mock, patch
 
-from fastapi.testclient import TestClient
+
 from qdrant_client import models
 
-from app.main import app
+
 from ingestion.langchain.Lembedding import BGE_M3_MODEL, EMBEDDING_MODEL, LangChainEmbedder
 from retrieval.langchain import Lvector_store
 from retrieval.langchain.Lretriever import LangChainHybridRetriever
@@ -39,25 +39,26 @@ def test_read_only_collection_matches_model():
         client.create_payload_index.assert_not_called()
 
 
-def test_chat_routes_use_bge_store_for_retrieval_and_answers():
+def test_chat_routes_use_bge_store_for_retrieval_and_answers(chat_client):
     store = Mock()
     store.search.return_value = []
     assert LangChainHybridRetriever.model_fields['store'].annotation is Lvector_store.LangChainVectorStore
-    pipeline = Mock()
-    pipeline.ask.return_value = {"answer": "Example", "sources": []}
-    client = TestClient(app)
+    settings = {"pipeline": "langchain_bge_m3", "document_ids": ["annual"]}
     with (
         patch.object(Lvector_store, "LangChainVectorStore", return_value=store) as factory,
-        patch("generation.langchain_rag_pipeline.LangChainRAGPipeline", return_value=pipeline) as build,
+        patch("retrieval.langchain.Lretriever.LangChainHybridRetriever") as hybrid,
+        patch("app.scoped_chat.LLMService") as model,
     ):
-        retrieve = client.post("/chat/retrieve", json={
-            "pipeline": "langchain_bge_m3", "query": "Example", "mode": "dense"
-        })
+        retrieve = chat_client.post("/chat/retrieve", json={**settings, "query": "Example", "mode": "dense"})
         assert retrieve.status_code == 200
         factory.assert_called_with(read_only=True, model=BGE_M3_MODEL)
-        ask = client.post("/chat/ask", json={"pipeline": "langchain_bge_m3", "question": "Example"})
-        assert ask.status_code == 200
+        store.search.assert_called_once_with("Example", top_k=5, filters={"document_id": ["annual"]})
+        hybrid.return_value.invoke.return_value = [
+            Mock(metadata={"document_id": "annual", "filename": "example.pdf"}, page_content="test passage")
+        ]
+        model.return_value.generate.return_value = "Example"
+        ask = chat_client.post("/chat/ask", json={**settings, "question": "Example"})
+        assert ask.json()["answer"] == "Example"
         factory.assert_called_with(read_only=True, model=BGE_M3_MODEL)
-        build.assert_called_once_with(store=store)
-        pipeline.ask.assert_called_once_with(question="Example", top_k=8)
+        hybrid.assert_called_once_with(store=store, top_k=5, document_ids=["annual"])
     assert store.client.close.call_count == 2

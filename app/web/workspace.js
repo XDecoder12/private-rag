@@ -28,6 +28,65 @@ async function api(url, options) {
 const chats = [];
 let current = { turns: [] };
 let library = [];
+let libraryState = "Loading sources…";
+
+// An absent selection follows the collection. A custom list never expands on refresh.
+function availableSources() {
+  return library.filter(doc => doc.corpus === $("#corpus")?.value && doc.allowed &&
+    (!doc.status || doc.status === "ready"));
+}
+
+function selectedSources() {
+  return current.selections?.[$("#corpus")?.value] ?? availableSources().map(doc => doc.document_id);
+}
+
+function setSources(ids) {
+  current.selections ??= {};
+  current.selections[$("#corpus").value] = ids;
+  drawSources();
+}
+
+function drawSources() {
+  const docs = availableSources();
+  const selected = new Set(selectedSources());
+  const count = docs.filter(doc => selected.has(doc.document_id)).length;
+  const stale = selected.size !== count;
+  const all = $("#allSources");
+  all.checked = count > 0 && count === docs.length && !stale;
+  all.indeterminate = count > 0 && !all.checked;
+  all.disabled = !!libraryState || !docs.length;
+  $("#sourceSummary").textContent = "Sources · " + (libraryState || (count + " of " + docs.length + " selected"));
+  const hint = libraryState || (!docs.length ? "No accessible sources here. Try another collection or refresh."
+    : stale ? "A source is unavailable. Review your selection or select all."
+    : !count ? "Select at least one source to send a question." : "");
+  $("#send").disabled = !!current.pending || !!hint;
+  const list = $("#sourceList");
+  const filter = $("#sourceFilter").value.trim().toLowerCase();
+  const focus = list.contains(document.activeElement) ? document.activeElement.value : null;
+  list.replaceChildren();
+  for (const doc of docs) {
+    const name = doc.filename || doc.document_id;
+    if (!name.toLowerCase().includes(filter)) continue;
+    const label = make("label", "");
+    const box = document.createElement("input");
+    box.disabled = !!libraryState;
+    box.type = "checkbox";
+    box.value = doc.document_id;
+    box.checked = selected.has(box.value);
+    box.onchange = () => {
+      if (box.checked) selected.add(box.value);
+      else selected.delete(box.value);
+      setSources(docs.map(d => d.document_id).filter(id => selected.has(id)));
+    };
+    label.append(box, make("span", name));
+    list.append(label);
+    if (focus === box.value) box.focus({preventScroll: true});
+  }
+  $("#sourceHint").textContent = hint || (!list.children.length ? "No matching filenames." : "");
+}
+$("#sourceFilter").oninput = drawSources;
+$("#allSources").onchange = event => setSources(event.target.checked ? null : []);
+$("#reloadSources").onclick = refresh;
 const input = $("textarea");
 function readSettings() {
   return Object.fromEntries(["corpus", "mode", "limit", "pipeline"]
@@ -110,7 +169,7 @@ function render() {
     }
     if (turn.error) {
       const edit = make("button", "Edit question");
-      edit.onclick = () => { restoreSettings(turn.settings); input.value = turn.query; input.focus(); };
+      edit.onclick = () => { restoreSettings(turn.settings); setSources(turn.ids); input.value = turn.query; input.focus(); };
       messages.append(edit);
     }
     if (turn.generated && turn.sources?.length) {
@@ -131,7 +190,7 @@ function render() {
       messages.append(item);
     }
   }
-  $("#send").disabled = !!current.pending;
+  drawSources();
 }
 
 $("#fresh").onclick = () => showChat({ turns: [] });
@@ -148,7 +207,8 @@ $("#ideas").querySelectorAll("button").forEach((button, i) => {
       "What was ONGC's standalone profit after tax in [year]? Include units and cite the PDF page."
     ];
     input.value = prompts[i];
-    const years = [...new Set(library.filter(doc => doc.corpus === "annual" && doc.allowed !== false)
+    const selected = new Set(selectedSources());
+    const years = [...new Set(availableSources().filter(doc => selected.has(doc.document_id))
       .map(doc => doc.filename?.match(/(?:^|[^0-9])(?:20)?([0-9]{2})[-_]([0-9]{2})(?![0-9])/))
       .filter(match => match && (Number(match[1]) + 1) % 100 === Number(match[2]))
       .map(match => "20" + match[1] + "-" + match[2]))].sort().reverse();
@@ -174,7 +234,7 @@ $("form").onsubmit = async event => {
   event.preventDefault();
   const query = input.value.trim();
   const chat = current;
-  if (!query || chat.pending) return;
+  if (!query || chat.pending || $("#send").disabled) return;
   if (/\[(?:(?:first|second) )?year\]/i.test(query)) {
     $("#notice").textContent = "Enter the reporting year before sending.";
     input.focus();
@@ -183,15 +243,20 @@ $("form").onsubmit = async event => {
   const mode = $("#mode").value;
   const ask = mode === "ask" || mode === "brief";
   const payload = { query, mode: mode === "dense" ? "dense" : "hybrid" };
+  const ids = [...selectedSources()];
+  payload.document_ids = ids;
   payload.corpus = $("#corpus").value;
   const pipeline = $("#pipeline")?.value;
   if (pipeline) payload.pipeline = pipeline;
   if ($("#limit").value) payload.top_k = Number($("#limit").value);
   if (!chat.turns.length) chats.unshift(chat);
+  const selected = new Set(ids);
+  const names = availableSources().filter(doc => selected.has(doc.document_id)).map(doc => doc.filename || doc.document_id);
+  const sourceLabel = names.length > 3 ? names.length + " selected sources" : names.join(", ");
   const scope = ["corpus", "mode", "limit", "pipeline"]
-    .map(id => $("#" + id)?.selectedOptions[0]?.textContent).filter(Boolean).join(" · ");
+    .map(id => $("#" + id)?.selectedOptions[0]?.textContent).filter(Boolean).join(" · ") + " · " + sourceLabel;
   const controller = new AbortController();
-  const turn = { query, scope, settings: readSettings(), controller, open: new Set([0]) };
+  const turn = { query, scope, ids, settings: readSettings(), controller, open: new Set([0]) };
   $("#notice").textContent = "";
   chat.turns.push(turn);
   chat.pending = true;
@@ -281,6 +346,8 @@ function displayFiles() {
 let request = 0;
 async function refresh() {
   const id = ++request;
+  libraryState = "Loading sources…";
+  drawSources();
   $("#list").textContent = "Loading documents…";
   $("#filter").disabled = true;
   health();
@@ -288,12 +355,17 @@ async function refresh() {
     const data = await api("/documents");
     if (id !== request) return;
     library = data.documents;
-    if (viewer.role === "Admin") await dashboard();
+    libraryState = "";
+    drawSources();
+    if (viewer.role === "Admin" && !$("#docs").hidden) await dashboard();
     $("#count").textContent = library.length;
     $("#filter").disabled = false;
     displayFiles();
   } catch (error) {
-    if (id === request) $("#list").textContent = "Could not load documents. " + error.message;
+    if (id !== request) return;
+    if (libraryState) libraryState = "Could not load sources. Refresh to retry.";
+    drawSources();
+    $("#list").textContent = "Could not load documents. " + error.message;
   }
 }
 $("#filter").oninput = displayFiles;

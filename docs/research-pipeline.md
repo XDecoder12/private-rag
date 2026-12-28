@@ -1,18 +1,20 @@
 # Research-paper chat adapter
 
-The research adapter exposes the existing local research-paper dense and hybrid retrieval approach through the shared chat API. It reads PDFs only from an explicitly configured local directory and does not use, create or modify a Qdrant collection. Upload routing remains independent of this adapter.
+The research adapter exposes the existing local research-paper dense and hybrid retrieval approach through the shared chat API. It reads approved managed PDFs or catalogued papers in a configured local directory. The workspace uses the shared document catalog for access checks. Research ranking runs in memory.
 
 ## Configuration
 
 Install the repository requirements and run a local Ollama service. Set the following environment variables before starting the backend:
 
-- RESEARCH_PDF_DIR is required and points to a local directory containing approved PDF papers. Only regular PDF files immediately inside this directory are read. Symbolic links are skipped.
+- RESEARCH_PDF_DIR is optional for managed PDF uploads. For standalone use it points to a local directory containing approved PDF papers. Only regular PDF files immediately inside this directory are read. Symbolic links are skipped.
 - RESEARCH_EMBEDDING_MODEL defaults to nomic-embed-text. Supported values are nomic-embed-text, qwen3-embedding:0.6b, and bge-m3. Their expected vector dimensions are 768, 1024 and 1024 respectively. A mismatch fails explicitly.
 - OLLAMA_URL and LLM_MODEL use the existing application settings. LLM_MODEL defaults to qwen3:8b. Download and configure models locally before using the adapter.
 
-Set RESEARCH_PDF_DIR to an approved directory containing only papers intended for this corpus. The backend must be able to read it. Changes to the directory are reflected on the next request.
+For the workspace, upload PDFs to Research papers. Directory files are only searchable through chat when their SHA-256 IDs are also in the accessible research catalog. Placing a file in the directory alone does not grant access.
 
 ## API requests
+
+Sign in first. The following examples explicitly choose a pipeline and require an administrator. Other roles omit the pipeline field. Both endpoints accept an optional document_ids array from GET /documents.
 
 POST /chat/retrieve:
 
@@ -32,8 +34,8 @@ Answers use hybrid retrieval and the configured local LLM. The model is instruct
 
 ## Retrieval and operational details
 
-PDF text is split independently by page into 250-word chunks with 50-word overlap. A SHA-256 of each file is used as document ID. All selected PDFs are parsed and embedded in memory for each request. This preserves the benchmark approach and avoids a shared or pre-existing vector index, but can be slow and memory-intensive for a large research collection. No document text, vectors, or generated reports are persisted by this adapter.
+PDF text is split independently by page into 250-word chunks with 50-word overlap. Managed PDFs keep the upload ID. Directory papers use the file SHA-256. All selected PDFs are parsed and embedded in memory for each request. This preserves the benchmark approach and avoids a shared or pre-existing vector index, but can be slow and memory-intensive for a large research collection. No document text, vectors, or generated reports are persisted by this adapter.
 
-Local BM25 is not Qdrant native BM25. The adapter does not implement BGE-M3 sparse or multi-vector retrieval. Model-generated answers may be incorrect or may omit citations; verify against the paper. An empty or missing directory and unsupported model return an error rather than falling back to the ONGC corpus.
+Local BM25 is not Qdrant native BM25. The adapter does not implement BGE-M3 sparse or multi-vector retrieval. Model-generated answers may be incorrect or may omit citations; verify against the paper. A scoped search without matching text returns no passages. There is no fallback to the ONGC corpus.
 
-For Docker, the research folder and RESEARCH_PDF_DIR must be configured explicitly for the backend container. The existing Compose configuration does not mount or enable this corpus, and no production deployment or upload route is added by this integration.
+For Docker, make managed uploads readable in the backend container. Directory mode additionally requires an explicit folder mount and RESEARCH_PDF_DIR.
