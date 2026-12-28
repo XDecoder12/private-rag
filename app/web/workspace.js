@@ -259,6 +259,7 @@ function displayFiles() {
     info.append(make("p", [doc.status || "Indexed", doc.pages != null ? doc.pages + " extracted pages" : "Page count unavailable",
       doc.chunk_count + " chunks"].filter(Boolean).join(" · ")));
     const remove = make("button", "Delete");
+    remove.hidden = doc.managed === false;
     remove.disabled = doc.status === "processing";
     remove.onclick = async () => {
       if (!confirm("Delete “" + name + "” from the shared index and remove its managed upload? This cannot be undone.")) return;

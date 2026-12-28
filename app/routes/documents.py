@@ -1,3 +1,4 @@
+from app.library import inventory, distinct
 from fastapi import Request
 from app.access import admin, catalog, identity, classify, CORPORA
 import uuid
@@ -92,52 +93,17 @@ def upload_document(request: Request, file: UploadFile = File(...), corpus: str=
 @router.get("")
 def list_documents(request: Request):
     user = identity(request)
-    return {'documents':catalog(user,indexed_documents()['documents'])}
+    docs = catalog(user, indexed_documents()["documents"])
+    return {"documents": distinct(docs)}
+
 
 def indexed_documents():
     store = VectorStore()
-    docs: dict[str, dict] = {}
-    offset = None
-
-    while True:
-        points, next_offset = store.client.scroll(
-            collection_name=COLLECTION_NAME,
-            limit=250,
-            offset=offset,
-            with_payload=["document_id", "filename"],
-            with_vectors=False,
-        )
-        for point in points:
-            doc_id = point.payload.get("document_id")
-            if not doc_id:
-                continue
-            if doc_id not in docs:
-                docs[doc_id] = {
-                    "document_id": doc_id,
-                    "filename": point.payload.get("filename"),
-                    "chunk_count": 0,
-                }
-            docs[doc_id]["chunk_count"] += 1
-
-        if next_offset is None:
-            break
-        offset = next_offset
-
-    for record in document_repository().list_all():
-        document_id = record["document_id"]
-        if document_id in docs:
-            docs[document_id]["status"] = record["status"]
-            docs[document_id]["pages"] = record["pages"]
-        else:
-            docs[document_id] = {
-                "document_id": document_id,
-                "filename": record["filename"],
-                "chunk_count": record["chunks"] or 0,
-                "pages": record["pages"],
-                "status": record["status"],
-            }
-
-    return {"documents": list(docs.values())}
+    try:
+        docs = inventory(UPLOAD_DIR, document_repository().list_all(), store.client, COLLECTION_NAME)
+        return {"documents": docs}
+    finally:
+        store.client.close()
 
 
 @router.delete("/{document_id}")

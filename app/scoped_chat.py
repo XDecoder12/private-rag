@@ -1,3 +1,5 @@
+from app.library import MANUAL_INDEXES, distinct
+from retrieval.vector_store import VectorStore
 from fastapi import HTTPException
 from app.access import CORPORA, catalog, identity
 from app.routes.documents import indexed_documents
@@ -18,9 +20,12 @@ def search(request, corpus, query, limit, mode, pipeline=None):
     if pipeline != "shared" and (key in PIPELINES or pipeline is not None):
         adapter = resolve_pipeline(key, pipeline)
     docs = catalog(user, indexed_documents()["documents"])
-    allowed = {doc["document_id"] for doc in docs if doc["allowed"] and doc["corpus"] == corpus}
+    docs = [d for d in docs if d["allowed"] and d["corpus"] == corpus and d.get("status") not in ("Not indexed", "processing", "deleting", "cleanup_required")]
+    allowed = {doc["document_id"] for doc in distinct(docs)}
     if not allowed:
         return []
+    if corpus == "research" and pipeline is None:
+        adapter = None
     if adapter is not None:
         settings = {"query":query, "top_k":limit, "mode":mode}
         if key == "ongc" and adapter is PIPELINES["ongc"]["hardcoded"]:
@@ -30,7 +35,22 @@ def search(request, corpus, query, limit, mode, pipeline=None):
         except RuntimeError as exc:
             raise HTTPException(503, str(exc)) from exc
     else:
-        hits = Retriever().retrieve(query=query, top_k=limit, document_ids=list(allowed), mode=mode)
+        hits = []
+        groups = {}
+        for doc in docs:
+            if doc["document_id"] in allowed:
+                groups.setdefault(doc.get("collection"), set()).add(doc["document_id"])
+        for collection, identifiers in groups.items():
+            store = VectorStore(collection_name=collection, read_only=True) if collection in MANUAL_INDEXES else None
+            try:
+                engine = Retriever(vector_store=store) if store else Retriever()
+                matches = engine.retrieve(query=query, top_k=limit, document_ids=list(identifiers), mode=mode)
+                hits.extend(h for h in matches if h.get("document_id") in identifiers)
+            finally:
+                if store:
+                    store.client.close()
+        if len(groups) > 1:
+            hits.sort(key=lambda h: h.get("rerank_score", h.get("score", 0)), reverse=True)
     return [hit for hit in hits if hit.get("document_id") in allowed][:limit]
 
 def answer(hits, question, compact):

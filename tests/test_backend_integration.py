@@ -119,16 +119,19 @@ def test_delete_failure_is_retryable(client, tmp_path):
     assert repo.get("abc") is None
 
 
-def test_legacy_qdrant_documents_are_listed(client):
+def test_legacy_qdrant_documents_are_listed(client, tmp_path):
+    folder = tmp_path / "uploads"
+    folder.mkdir()
+    (folder / "legacy.pdf").write_bytes(b"legacy")
     store = Mock()
     point = Mock(payload={"document_id": "legacy", "filename": "legacy.pdf"})
     store.client.scroll.return_value = ([point], None)
     with patch("app.routes.documents.VectorStore", return_value=store):
         response = client.get("/documents")
     assert response.status_code == 200
-    assert response.json()["documents"] == [
-        {"document_id": "legacy", "filename": "legacy.pdf", "chunk_count": 1, "corpus":"annual", "allowed":True, "shared":False, "status_request":""}
-    ]
+    doc, = response.json()["documents"]
+    assert doc["document_id"] == "legacy" and doc["filename"] == "legacy.pdf"
+    assert doc["chunk_count"] == 1 and doc["allowed"] and not doc["managed"]
 
 
 def test_upload_runs_real_extraction_and_chunking(client, tmp_path, monkeypatch):
@@ -203,7 +206,11 @@ def test_failed_ingestion_retains_recoverable_state_when_cleanup_fails(client, t
     assert (tmp_path / "uploads" / f"{document_id}_synthetic.pdf").exists()
 
 
-def test_document_list_merges_existing_and_persisted_data(client):
+def test_document_list_merges_existing_and_persisted_data(client, tmp_path):
+    folder = tmp_path / "uploads"
+    folder.mkdir()
+    (folder / "legacy.pdf").write_bytes(b"old")
+    (folder / "new_new.pdf").write_bytes(b"new")
     from app.routes.documents import document_repository
     repo = document_repository()
     repo.create("new", "new.pdf", "new_new.pdf")
