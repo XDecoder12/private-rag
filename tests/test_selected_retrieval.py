@@ -85,3 +85,46 @@ def test_manual_subset(chat_client):
         })
         assert response.json()["results"] == [{"document_id": "mm"}]
         assert factory.return_value.retrieve.call_args.kwargs["document_ids"] == ["mm"]
+
+
+@pytest.mark.parametrize("v2,bge", [(True, True), (True, False), (False, True), (False, False)])
+def test_pipeline_availability(chat_client, v2, bge):
+    indexes = {"ongc_knowledge_base_v2": v2, "ongc_knowledge_base_v2_bge_m3": bge}
+    with patch("app.routes.chat.QdrantClient") as factory:
+        factory.return_value.collection_exists.side_effect = indexes.__getitem__
+        response = chat_client.get("/chat/pipelines")
+        missing = response.json()["unavailable"]
+        assert ("langchain_v2" in missing) == (not v2)
+        assert ("langchain_bge_m3" in missing) == (not bge)
+        factory.return_value.close.assert_called_once()
+
+
+def test_empty_selection_skips_catalog(chat_client):
+    with patch("app.scoped_chat.indexed_documents") as catalog:
+        response = chat_client.post("/chat/ask", json={"question": "example", "document_ids": []})
+        assert response.json()["sources"] == []
+        catalog.assert_not_called()
+
+
+@pytest.mark.parametrize("compact", [True, False])
+def test_financial_table_after_cutoff(chat_client, compact):
+    header = "Standalone FY 2025-26, INR crore"
+    row = "Revenue from operations 12,345.67"
+    with patch("app.chat_pipelines.Retriever") as factory, patch("app.scoped_chat.LLMService") as model:
+        factory.return_value.retrieve.return_value = [
+            {"document_id": key, "filename": key + ".pdf", "text": text, "page": i}
+            for i, (key, text) in enumerate([
+                ("other", "Revenue from operations 999999"),
+                ("annual", "See revenue from operations below"),
+                ("annual", header + " " * 1800 + row),
+            ])
+        ]
+        generate = model.return_value.generate_brief if compact else model.return_value.generate
+        generate.return_value = "supported"
+        response = chat_client.post("/chat/ask", json={
+            "question": "What was revenue from operations?", "compact": compact,
+            "document_ids": ["annual"]
+        })
+        context = generate.call_args.args[1]
+        assert row in context and header in context and "999999" not in context
+        assert response.json()["sources"][0]["page"] == 2

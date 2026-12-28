@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from app.access import CORPORA, admin
 from app.config import QDRANT_URL
+from ingestion.langchain import MODEL_COLLECTIONS, EMBEDDING_MODEL, BGE_M3_MODEL
 from qdrant_client import QdrantClient
 from app.chat_pipelines import DISABLED_PIPELINES, PIPELINES
 
@@ -40,10 +41,15 @@ def pipeline_choices(request: Request):
     admin(request)
     choices = {}
     client = QdrantClient(url=QDRANT_URL, timeout=3)
+    unavailable = []
     try:
-        v2_ready = client.collection_exists("ongc_knowledge_base_v2")
-    except Exception:
-        v2_ready = False
+        for pipeline, model in (("langchain_v2", EMBEDDING_MODEL), ("langchain_bge_m3", BGE_M3_MODEL)):
+            try:
+                ready = client.collection_exists(MODEL_COLLECTIONS[model])
+            except Exception:
+                ready = False
+            if not ready:
+                unavailable.append(pipeline)
     finally:
         client.close()
     for corpus in CORPORA:
@@ -52,7 +58,7 @@ def pipeline_choices(request: Request):
             name for name in PIPELINES.get(key, {})
             if f"{key}:{name}" not in DISABLED_PIPELINES
         ] + ["shared"]
-    return {"choices": choices, "unavailable": [] if v2_ready else ["langchain_v2"]}
+    return {"choices": choices, "unavailable": unavailable}
 
 
 @router.post("/retrieve")

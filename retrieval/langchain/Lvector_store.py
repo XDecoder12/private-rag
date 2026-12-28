@@ -6,6 +6,7 @@ from qdrant_client import QdrantClient, models
 from langchain_core.documents import Document
 
 from app.config import QDRANT_URL
+from ingestion.langchain import COLLECTION_NAME, BGE_M3_COLLECTION, MODEL_COLLECTIONS
 from ingestion.langchain.Lembedding import BGE_M3_MODEL, EMBEDDING_MODEL, LangChainEmbedder, VECTOR_SIZE
 
 
@@ -13,10 +14,7 @@ from ingestion.langchain.Lembedding import BGE_M3_MODEL, EMBEDDING_MODEL, LangCh
 # CONFIGURATION
 # --------------------------------------------------
 
-COLLECTION_NAME = "ongc_knowledge_base_v2"
 
-BGE_M3_COLLECTION = "ongc_knowledge_base_v2_bge_m3"
-MODEL_COLLECTIONS = {EMBEDDING_MODEL: COLLECTION_NAME, BGE_M3_MODEL: BGE_M3_COLLECTION}
 
 UPLOAD_BATCH_SIZE = 100
 

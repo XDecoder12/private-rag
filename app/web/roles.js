@@ -45,7 +45,7 @@ async function dashboard(){
  corp.after(pipeline);
  pipeline.disabled = true;
  api('/chat/pipelines').then(({ choices, unavailable }) => {
-   const labels = {hardcoded: 'Standard', langchain_v2: 'LangChain v2', shared: 'Shared retriever'};
+   const labels = {hardcoded: 'Standard', langchain_v2: 'LangChain v2', langchain_bge_m3: 'LangChain BGE-M3', shared: 'Shared retriever'};
    function showPipelines() {
      pipeline.replaceChildren(new Option('Default pipeline', ''));
      for (const name of choices[corp.value] ?? []) {
