@@ -26,9 +26,19 @@
 <g id="hills" fill="none" stroke="#287362" stroke-width="1.2"></g>
 </svg>
 <h1>Ask your documents</h1>
-<p>Brief answers use the top passage. Full answers use the wider collection.</p>
+<p>Brief answers use the top passage. Full answers use multiple passages from your selected sources.</p>
 </div>
 <div id="messages" aria-live="polite"></div>
+<details id="sources">
+  <summary id="sourceSummary">Sources · Loading…</summary>
+  <div class="tools">
+    <input id="sourceFilter" type="search" placeholder="Find a source…" aria-label="Find a source">
+    <button id="reloadSources" type="button">Refresh</button>
+  </div>
+  <label class="source-all"><input id="allSources" type="checkbox">Select all in this collection</label>
+  <div id="sourceList"></div>
+  <p id="sourceHint" role="status"></p>
+</details>
 <form>
 <textarea required maxlength="10000" rows="2" aria-label="Question" placeholder="Ask a question about your documents…"></textarea>
 <div class="tools">

@@ -5,7 +5,7 @@ from retrieval.retriever import Retriever
 from app.chat_pipelines import PIPELINES, resolve_pipeline
 from generation.llm import LLMService
 
-def search(request, corpus, query, limit, mode, pipeline=None):
+def search(request, corpus, query, limit, mode, pipeline=None, document_ids=None):
     user = identity(request)
     if pipeline is not None and user["role"] != "Admin":
         raise HTTPException(403, "Only administrators can choose a pipeline.")
@@ -18,19 +18,25 @@ def search(request, corpus, query, limit, mode, pipeline=None):
     if pipeline != "shared" and (key in PIPELINES or pipeline is not None):
         adapter = resolve_pipeline(key, pipeline)
     docs = catalog(user, indexed_documents()["documents"])
-    allowed = {doc["document_id"] for doc in docs if doc["allowed"] and doc["corpus"] == corpus}
+    allowed = {
+        doc["document_id"] for doc in docs
+        if doc["allowed"] and doc["corpus"] == corpus and doc.get("status") in (None, "ready")
+    }
+    if document_ids is not None:
+        selected = set(document_ids)
+        if not selected.issubset(allowed):
+            raise HTTPException(403, "Some sources are unavailable. Refresh and review your selection.")
+        allowed = selected
     if not allowed:
         return []
     if adapter is not None:
-        settings = {"query":query, "top_k":limit, "mode":mode}
-        if key == "ongc" and adapter is PIPELINES["ongc"]["hardcoded"]:
-            settings["document_ids"] = list(allowed)
+        settings = {"query": query, "top_k": limit, "mode": mode, "document_ids": sorted(allowed)}
         try:
             hits = adapter.retrieve(**settings)
         except RuntimeError as exc:
             raise HTTPException(503, str(exc)) from exc
     else:
-        hits = Retriever().retrieve(query=query, top_k=limit, document_ids=list(allowed), mode=mode)
+        hits = Retriever().retrieve(query=query, top_k=limit, document_ids=sorted(allowed), mode=mode)
     return [hit for hit in hits if hit.get("document_id") in allowed][:limit]
 
 def answer(hits, question, compact):

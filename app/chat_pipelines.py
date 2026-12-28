@@ -19,15 +19,17 @@ def _hardcoded_ask(**kwargs):
     return RAGPipeline().ask(**kwargs)
 
 
-def _langchain_retrieve(query, top_k, mode, *, model=EMBEDDING_MODEL):
+def _langchain_retrieve(query, top_k, mode, document_ids=None, *, model=EMBEDDING_MODEL):
     from retrieval.langchain.Lretriever import LangChainHybridRetriever
     from retrieval.langchain.Lvector_store import LangChainVectorStore
 
+    if document_ids == []:
+        return []
     store = LangChainVectorStore(read_only=True, model=model)
     try:
         if mode == "dense":
-            return store.search(query, top_k=top_k)
-        retriever = LangChainHybridRetriever(store=store, top_k=top_k)
+            return store.search(query, top_k=top_k, filters={"document_id": document_ids})
+        retriever = LangChainHybridRetriever(store=store, top_k=top_k, document_ids=document_ids)
         return [{**doc.metadata, "text": doc.page_content} for doc in retriever.invoke(query)]
     finally:
         store.client.close()

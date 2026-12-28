@@ -13,7 +13,13 @@ from app.chat_pipelines import DISABLED_PIPELINES, PIPELINES
 router = APIRouter(prefix="/chat", tags=["Chat"])
 
 
-class RetrieveRequest(BaseModel):
+class SourceSelection(BaseModel):
+    document_ids: list[str] | None = Field(
+        default=None, description="Omit for all accessible sources in this collection. An empty list searches none."
+    )
+
+
+class RetrieveRequest(SourceSelection):
     query: str = Field(..., min_length=1)
     top_k: int = Field(default=5, ge=1, le=20)
     mode: Literal["hybrid", "dense"] = "hybrid"
@@ -21,7 +27,7 @@ class RetrieveRequest(BaseModel):
     pipeline: str | None = Field(default=None, min_length=1)
 
 
-class AskRequest(BaseModel):
+class AskRequest(SourceSelection):
     compact: bool = False
     question: str = Field(..., min_length=1)
     top_k: int = Field(default=5, ge=1, le=20)
@@ -51,12 +57,12 @@ def pipeline_choices(request: Request):
 
 @router.post("/retrieve")
 def retrieve_chunks(payload: RetrieveRequest, request: Request):
-    hits = search(request, payload.corpus, payload.query, payload.top_k, payload.mode, payload.pipeline)
+    hits = search(request, payload.corpus, payload.query, payload.top_k, payload.mode, payload.pipeline, payload.document_ids)
     return {"query":payload.query, "mode":payload.mode, "results":hits}
 
 @router.post("/ask")
 def ask_question(payload: AskRequest, request: Request):
-    hits = search(request, payload.corpus, payload.question, payload.top_k, "hybrid", payload.pipeline)
+    hits = search(request, payload.corpus, payload.question, payload.top_k, "hybrid", payload.pipeline, payload.document_ids)
     try:
         return answer(hits, payload.question, payload.compact)
     except RuntimeError as exc:
