@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi.staticfiles import StaticFiles
@@ -8,7 +9,14 @@ from app.config import QDRANT_URL, UPLOAD_DIR
 from app.routes import chat, documents
 from retrieval.vector_store import COLLECTION_NAME
 
+@asynccontextmanager
+async def lifespan(app):
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="Private RAG Assistant",
     description="A fully local and privacy-first document intelligence system.",
     version="0.1.0",
@@ -19,11 +27,6 @@ app.include_router(access_router)
 app.include_router(documents.router)
 app.include_router(chat.router)
 app.mount("/ui", StaticFiles(directory=Path(__file__).with_name("web"), html=True), name="ui")
-
-
-@app.on_event("startup")
-def ensure_upload_dir():
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 
 @app.get("/")

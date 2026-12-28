@@ -35,6 +35,7 @@ async function dashboard(){
 (async()=>{
  try{viewer=await api('/access/me')}catch{location.replace('/ui/login.html');return}
  const corp=collectionSelect('manuals');corp.id='corpus';$('#pipeline').replaceWith(corp);
+ corp.addEventListener('change', () => { $('#sourceFilter').value = ''; drawSources(); });
  $('#upload').hidden=viewer.role!=='Admin';
  if(viewer.role==='Admin'){
  const pipeline = document.createElement('select');
@@ -44,7 +45,7 @@ async function dashboard(){
  corp.after(pipeline);
  pipeline.disabled = true;
  api('/chat/pipelines').then(({ choices, unavailable }) => {
-   const labels = {hardcoded: 'Standard', langchain_v2: 'LangChain v2', shared: 'Shared retriever'};
+   const labels = {hardcoded: 'Standard', langchain_v2: 'LangChain v2', langchain_bge_m3: 'LangChain BGE-M3', shared: 'Shared retriever'};
    function showPipelines() {
      pipeline.replaceChildren(new Option('Default pipeline', ''));
      for (const name of choices[corp.value] ?? []) {
@@ -58,10 +59,10 @@ async function dashboard(){
    corp.addEventListener('change', showPipelines);
    showPipelines();
  }).catch(error => { $('#notice').textContent = error.message; });
- const dest=collectionSelect('manuals');dest.id='uploadCorpus';dest.title='Upload destination';
+ const dest=collectionSelect('manuals');dest.id='uploadCorpus';dest.title='Upload destination';dest.setAttribute('aria-label','Upload destination');
  const label=make('label','Upload to ');label.append(dest);$('#upload').before(label);
  }
  $('aside').append(make('span',viewer.name+' · '+viewer.role),action('Sign out',async()=>{await postAccess('logout',{});location.replace('/ui/login.html')}));
- if(viewer.role==='Admin'){ $('#library').firstChild.textContent='Admin dashboard ';$('#library').click();}
+ if(viewer.role==='Admin'){ $('#library').firstChild.textContent='Admin dashboard ';$('#library').click();}else refresh();
  document.body.style.visibility='visible';
 })();

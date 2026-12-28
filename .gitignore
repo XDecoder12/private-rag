@@ -83,3 +83,6 @@ build/
 dist/
 *.egg-info/
 *.zip
+
+# Local Mac runtime, models, credentials and indexes
+/data/mac-local/

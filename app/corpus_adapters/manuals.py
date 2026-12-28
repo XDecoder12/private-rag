@@ -25,11 +25,11 @@ SYSTEM_PROMPT = (
 )
 
 
-def retrieve(corpus, query, top_k, mode):
+def retrieve(corpus, query, top_k, mode, document_ids=None):
     collection, _ = MANUALS[corpus]
     store = VectorStore(collection_name=collection, read_only=True)
     try:
-        return Retriever(vector_store=store).retrieve(query=query, top_k=top_k, mode=mode)
+        return Retriever(vector_store=store).retrieve(query=query, top_k=top_k, mode=mode, document_ids=document_ids)
     finally:
         store.client.close()
 

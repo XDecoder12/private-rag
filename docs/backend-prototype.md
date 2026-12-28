@@ -93,3 +93,23 @@ Use `"corpus": "hr"` or `"corpus": "mm"` in `POST /chat/retrieve` (dense or
 hybrid) or `POST /chat/ask` (hybrid). Both accept `"pipeline": "hardcoded"`
 or use it by default. The manuals can be disabled with
 `RAG_DISABLED_PIPELINES=hr:hardcoded,mm:hardcoded`.
+
+## Choose sources for a question
+
+Sign in, open a chat and choose a collection in the question toolbar. Expand **Sources** above the question. Check individual documents or use **Select all** for the entire active collection. The filename filter only changes which rows are visible. Refresh after uploads or access changes. Selections are separate per chat and collection and clear on reload. A new chat starts with all accessible sources selected. Clearing every checkbox disables sending.
+
+Both chat requests take the same optional `document_ids` array. Use IDs from authenticated `GET /documents` with the matching corpus, allowed access and ready status (legacy indexed documents may have no status). The UI sends a snapshot of the IDs with each question. For example, replace the sample IDs below with IDs from your own catalog.
+
+`POST /chat/retrieve`
+```json
+{"corpus":"annual","document_ids":["report-a","report-b"],"query":"Compare revenue","mode":"hybrid"}
+```
+
+`POST /chat/ask`
+```json
+{"corpus":"annual","document_ids":["report-a","report-b"],"question":"Compare revenue","compact":false}
+```
+
+Omitting the field or sending null uses all accessible documents in the collection. An empty array yields no evidence and skips generation. A stale, inaccessible or cross-collection ID rejects the entire request with HTTP 403. Refresh and review the selection. The server checks access again for the answer. Only returned passages from selected documents enter model context. Ranking may return fewer documents than selected. Brief answers use just the best passage.
+
+The research adapter reads PDFs. Use the shared retriever for indexed TXT or DOCX uploads. Separate LangChain indexes must contain matching document IDs. Missing IDs yield no matches and never trigger a broader search.

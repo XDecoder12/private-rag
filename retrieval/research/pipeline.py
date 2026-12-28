@@ -21,12 +21,14 @@ SYSTEM_PROMPT = (
 
 
 class ResearchPipeline:
-    def __init__(self):
+    def __init__(self, *, managed=None, document_ids=None):
+        self.managed = managed or {}
+        self.document_ids = None if document_ids is None else set(document_ids)
         directory = os.getenv("RESEARCH_PDF_DIR", "").strip()
-        if not directory:
+        if not directory and not self.managed:
             raise RuntimeError("RESEARCH_PDF_DIR must identify a local research PDF directory.")
-        self.directory = Path(directory).expanduser().resolve()
-        if not self.directory.is_dir():
+        self.directory = Path(directory).expanduser().resolve() if directory else None
+        if self.directory and not self.managed and not self.directory.is_dir():
             raise RuntimeError("The configured research PDF directory is unavailable.")
         self.model = os.getenv("RESEARCH_EMBEDDING_MODEL", "nomic-embed-text").strip()
         if self.model not in MODELS:
@@ -34,14 +36,24 @@ class ResearchPipeline:
         self.session = requests.Session()
         self.session.trust_env = False
 
-    def _chunks(self):
-        chunks = []
-        files = sorted(self.directory.iterdir())
-        for path in files:
+    def _papers(self):
+        for key, (path, name) in self.managed.items():
+            if path.suffix.lower() == ".pdf" and path.is_file() and not path.is_symlink():
+                yield key, name, path.read_bytes()
+        remaining = None if self.document_ids is None else self.document_ids - self.managed.keys()
+        if not self.directory or remaining == set() or not self.directory.is_dir():
+            return
+        for path in sorted(self.directory.iterdir()):
             if path.suffix.lower() != ".pdf" or not path.is_file() or path.is_symlink():
                 continue
             data = path.read_bytes()
             document_id = hashlib.sha256(data).hexdigest()
+            if remaining is None or document_id in remaining:
+                yield document_id, path.name, data
+
+    def _chunks(self):
+        chunks = []
+        for document_id, filename, data in self._papers():
             with pymupdf.open(stream=data, filetype="pdf") as document:
                 for page_number, page in enumerate(document, 1):
                     words = page.get_text(sort=True).split()
@@ -50,7 +62,7 @@ class ResearchPipeline:
                         if part:
                             chunks.append({
                                 "document_id": document_id,
-                                "filename": path.name,
+                                "filename": filename,
                                 "page": page_number,
                                 "chunk_id": len(chunks),
                                 "content_type": "text",
@@ -58,7 +70,7 @@ class ResearchPipeline:
                             })
                         if start + 250 >= len(words):
                             break
-        if not chunks:
+        if not chunks and self.document_ids is None:
             raise RuntimeError("The configured research directory has no extractable PDF text.")
         return chunks
 
@@ -87,6 +99,8 @@ class ResearchPipeline:
         if mode not in ("dense", "hybrid"):
             raise ValueError("Research retrieval supports dense and hybrid modes.")
         chunks = self._chunks()
+        if not chunks:
+            return []
         prefix = "search_document: " if self.model == "nomic-embed-text" else ""
         vectors = np.vstack([
             self._embed([prefix + c["text"] for c in chunks[start:start + 8]])
