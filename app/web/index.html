@@ -29,7 +29,7 @@
 <p>Brief answers use the top passage or up to three excerpts for financial questions. Full answers use multiple passages from your selected sources.</p>
 </div>
 <div id="messages" aria-live="polite"></div>
-<details id="sources">
+<details id="sources" open>
   <summary id="sourceSummary">Sources · Loading…</summary>
   <div class="tools">
     <input id="sourceFilter" type="search" placeholder="Find a source…" aria-label="Find a source">
@@ -53,6 +53,7 @@
 </section>
 <section id="docs" hidden>
 <h1>Documents</h1>
+<p>Use <button id="chooseSources" type="button">Choose sources</button> to start a chat with selected documents.</p>
 <p>Shared local collection · PDF, DOCX or TXT up to 50 MB each</p>
 <div class="tools"><input id="filter" type="search" placeholder="Find a document…" aria-label="Filter documents"><button id="refresh">Refresh</button></div>
 <div id="requests"></div><div id="list"></div>

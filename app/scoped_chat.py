@@ -1,6 +1,6 @@
 import re
 
-from app.library import MANUAL_INDEXES, distinct
+from app.library import MANUAL_INDEXES, distinct, selectable
 from retrieval.vector_store import VectorStore
 from fastapi import HTTPException
 from app.access import CORPORA, catalog, identity
@@ -26,8 +26,7 @@ def search(request, corpus, query, limit, mode, pipeline=None, document_ids=None
     docs = catalog(user, indexed_documents()["documents"])
     docs = [
         doc for doc in docs
-        if doc["allowed"] and doc["corpus"] == corpus
-        and doc.get("status") in (None, "ready", "Indexed")
+        if doc["corpus"] == corpus and selectable(doc)
     ]
     docs = distinct(docs)
     allowed = {doc["document_id"] for doc in docs}

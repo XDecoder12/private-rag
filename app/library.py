@@ -79,6 +79,11 @@ def inventory(folder, records, client, primary):
     return docs
 
 
+def selectable(doc):
+    """Use the same access and indexing rules for the picker and chat."""
+    return bool(doc.get("allowed")) and doc.get("status") in (None, "ready", "Indexed")
+
+
 def distinct(docs):
     # Decide which copy to display after checking this viewer's permissions.
     chosen = {}

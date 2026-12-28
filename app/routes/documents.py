@@ -1,4 +1,4 @@
-from app.library import inventory, distinct
+from app.library import inventory, distinct, selectable
 from fastapi import Request
 from app.access import admin, catalog, identity, classify, CORPORA
 import uuid
@@ -94,7 +94,7 @@ def upload_document(request: Request, file: UploadFile = File(...), corpus: str=
 def list_documents(request: Request):
     user = identity(request)
     docs = catalog(user, indexed_documents()["documents"])
-    return {"documents": distinct(docs)}
+    return {"documents": [dict(doc, selectable=selectable(doc)) for doc in distinct(docs)]}
 
 
 def indexed_documents():
