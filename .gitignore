@@ -39,6 +39,7 @@ data/uploads/*
 data/processed/
 data/temp/
 data/cache/
+/output/
 *.tmp
 
 # ==========================================
