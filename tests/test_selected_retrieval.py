@@ -128,3 +128,30 @@ def test_financial_table_after_cutoff(chat_client, compact):
         context = generate.call_args.args[1]
         assert row in context and header in context and "999999" not in context
         assert response.json()["sources"][0]["page"] == 2
+
+
+@pytest.mark.parametrize("status, expected", [
+    ("Indexed", True), ("ready", True), ("Not indexed", False), ("processing", False)
+])
+def test_picker_agrees_with_retrieval(chat_client, monkeypatch, status, expected):
+    chat_client.docs[0]["status"] = status
+    monkeypatch.setattr(documents, "indexed_documents", lambda: {"documents": chat_client.docs})
+    rows = chat_client.get("/documents").json()["documents"]
+    row = next(item for item in rows if item["document_id"] == "annual")
+    assert row["selectable"] is expected
+    with patch("app.chat_pipelines.Retriever") as factory:
+        factory.return_value.retrieve.return_value = []
+        response = chat_client.post("/chat/retrieve", json={"query":"example", "document_ids":["annual"]})
+        assert response.status_code == (200 if expected else 403)
+        assert factory.called is expected
+
+
+def test_indexed_source_still_requires_permission(chat_client, monkeypatch):
+    with access.database() as db:
+        db.execute("UPDATE users SET role='Student/Researcher'")
+    chat_client.docs[0]["status"] = "Indexed"
+    monkeypatch.setattr(documents, "indexed_documents", lambda: {"documents": chat_client.docs})
+    rows = chat_client.get("/documents").json()["documents"]
+    assert not any(item["selectable"] for item in rows)
+    response = chat_client.post("/chat/ask", json={"question":"example", "document_ids":["annual"]})
+    assert response.status_code == 403

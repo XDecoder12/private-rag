@@ -21,3 +21,15 @@ Configure a private route from the hosting service to the laptop first, for exam
 ## Verification
 
 An authorized upload should appear in the central dashboard Library, in the host project's data/uploads/ folder with an ID prefix, and in ongc_knowledge_base. Refresh Library to see another person's uploads. An interrupted upload may have reached the server. Check the library before retrying. If the laptop is offline, this client returns an error and never writes to another database.
+
+## Verify source selection on Windows
+
+The desktop client proxies the central host's UI and API. Updating a client checkout alone cannot update the page. On an allowed machine with the client dependencies installed, run this from the repository root with the client or project Python environment active.
+
+    python dashboard_client/check_sources.py
+
+This checks the served HTML and JavaScript over the configured HTTPS route without sending credentials or fetching documents. Exit 0 means all three UI markers are present. Exit 1 means at least one was missing. Exit 2 means the host could not be verified. A sign-in page served instead of the workspace can also hide the markers.
+
+On the central machine, verify the running process uses the intended checkout and that the shared HTTPS service serves its app/web folder. Restart the host application after deploying backend changes. Rebuild the host image if it contains a copy of the source. Keep the existing certificate, firewall, allowed IPs and shared storage. Reopen the client and press Ctrl+F5. The repository client forwards pages dynamically. A separately packaged build may differ.
+
+After sign-in, use New chat or Choose sources in Documents. Check the collection name above the list. The library may display additional documents without access or without an index. Test one existing indexed document and one new upload separately, checking the filename and page in each answer. A selection is local to a chat in one browser and clears on reload. The shared library and access rules are managed by the server.

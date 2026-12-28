@@ -30,12 +30,16 @@ let current = { turns: [] };
 let library = [];
 let libraryState = "Loading sources…";
 
-// An absent selection follows the collection. A custom list never expands on refresh.
-function availableSources() {
-  return library.filter(doc => doc.corpus === $("#corpus")?.value && doc.allowed &&
-    (!doc.status || doc.status === "ready"));
+function selectable(doc) {
+  // Older servers return only the library status.
+  return doc.allowed && (doc.selectable ?? (doc.status == null || ["ready", "Indexed"].includes(doc.status)));
 }
 
+function availableSources() {
+  return library.filter(doc => doc.corpus === $("#corpus")?.value && selectable(doc));
+}
+
+// An absent selection follows the collection. A custom list never expands on refresh.
 function selectedSources() {
   return current.selections?.[$("#corpus")?.value] ?? availableSources().map(doc => doc.document_id);
 }
@@ -55,7 +59,9 @@ function drawSources() {
   all.checked = count > 0 && count === docs.length && !stale;
   all.indeterminate = count > 0 && !all.checked;
   all.disabled = !!libraryState || !docs.length;
-  $("#sourceSummary").textContent = "Sources · " + (libraryState || (count + " of " + docs.length + " selected"));
+  const collection = $("#corpus")?.selectedOptions[0]?.textContent || "Collection";
+  const summary = libraryState || (count + " of " + docs.length + " selected");
+  $("#sourceSummary").textContent = `Sources · ${collection} · ${summary}`;
   const hint = libraryState || (!docs.length ? "No accessible sources here. Try another collection or refresh."
     : stale ? "A source is unavailable. Review your selection or select all."
     : !count ? "Select at least one source to send a question." : "");
@@ -193,7 +199,12 @@ function render() {
   drawSources();
 }
 
-$("#fresh").onclick = () => showChat({ turns: [] });
+$("#fresh").onclick = () => {
+  $("#sources").open = true;
+  $("#sourceFilter").value = "";
+  showChat({ turns: [] });
+};
+$("#chooseSources")?.addEventListener("click", () => $("#fresh").click());
 $("#ideas").querySelectorAll("button").forEach((button, i) => {
   button.onclick = () => {
     const corpus = $("#corpus");
@@ -356,6 +367,15 @@ async function refresh() {
     const data = await api("/documents");
     if (id !== request) return;
     library = data.documents;
+    // On initial load only, avoid landing on an empty default collection.
+    const corpus = $("#corpus");
+    if (id === 1 && !current.turns.length && !current.selections && !availableSources().length) {
+      const first = library.find(selectable);
+      if (first) {
+        corpus.value = first.corpus;
+        corpus.dispatchEvent(new Event("change"));
+      }
+    }
     libraryState = "";
     drawSources();
     if (viewer.role === "Admin" && !$("#docs").hidden) await dashboard();
