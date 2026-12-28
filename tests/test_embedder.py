@@ -1,5 +1,5 @@
 
-from ingestion.embedder import Embedder
+from ingestion.embedder_nomic import Embedder
 
 
 def test_embedder():
