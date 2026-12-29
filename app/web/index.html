@@ -4,14 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Private RAG · Workspace</title>
-<link rel="stylesheet" href="style.css">
-<script src="workspace.js" defer></script>
-<script src="roles.js" defer></script></head>
+<link rel="stylesheet" href="style.css?v=requests2">
+<meta name="theme-color" content="#142f30">
+<script src="install.js" defer></script>
+<script src="workspace.js?v=requests2" defer></script>
+<script src="devices.js" defer></script>
+<script src="roles.js?v=requests2" defer></script></head>
 <body style="visibility:hidden">
 <aside>
   <strong class="brand"><svg width="30" height="32" viewBox="0 0 30 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"><path d="M2 9 15 2 28 9 15 16Z" fill="currentColor"/><path d="m2 15 13 7 13-7M2 21l13 7 13-7"/></svg>Private RAG</strong>
   <button id="fresh">＋ New chat</button>
   <button id="library">▤ &nbsp; Documents <span id="count"></span></button>
+  <button type="button" id="openRequests" hidden aria-controls="requestPage">Access requests <span id="requestCount">0</span></button>
   <div class="history"><small>THIS SESSION</small><nav></nav></div>
   <button id="health" title="Refresh connection status">Checking index…</button>
 </aside>
@@ -43,7 +47,7 @@
 <textarea required maxlength="10000" rows="2" aria-label="Question" placeholder="Ask a question about your documents…"></textarea>
 <div class="tools">
 <select id="mode" aria-label="Task"><option value="brief">Brief answer</option><option value="quick">Quick search</option><option value="ask">Full answer</option><option value="hybrid">Hybrid search</option><option value="dense">Dense search</option></select>
-<select id="pipeline" aria-label="Pipeline"><option value="">Default pipeline</option><option value="hardcoded">Standard</option><option value="langchain_v2">LangChain v2</option></select>
+<select id="pipeline" hidden></select>
 <select id="limit" aria-label="Number of passages"><option value="">Auto</option></select>
 <button id="send" aria-label="Send question">↑</button>
 </div>
@@ -56,7 +60,14 @@
 <p>Use <button id="chooseSources" type="button">Choose sources</button> to start a chat with selected documents.</p>
 <p>Shared local collection · PDF, DOCX or TXT up to 50 MB each</p>
 <div class="tools"><input id="filter" type="search" placeholder="Find a document…" aria-label="Filter documents"><button id="refresh">Refresh</button></div>
-<div id="requests"></div><div id="list"></div>
+<div id="list"></div>
+</section>
+<section id="requestPage" hidden>
+<h1>Access requests</h1>
+<p>Review student and employee requests. Each approval applies to one account and one document.</p>
+<div class="request-tools"><span id="queueStatus" role="status">Checking for requests…</span>
+<button id="reloadRequests" type="button">Refresh</button></div>
+<div id="requests" aria-live="polite"></div>
 </section>
 </main>
 </body></html>

@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+CENTRAL_HOST = os.getenv("RAG_CENTRAL_HOST") == "1"
 UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", str(PROJECT_ROOT / "data" / "uploads")))
 
 QDRANT_URL = os.getenv("QDRANT_URL", "http://localhost:6333")

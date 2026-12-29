@@ -28,6 +28,23 @@ async function api(url, options) {
 const chats = [];
 let current = { turns: [] };
 let library = [];
+let pipelineCoverage = {};
+const pipelineLabels = {
+  shared: "Nomic Embed Text",
+  langchain_bge_m3: "LangChain BGE-M3",
+  langchain_v2: "LangChain Qwen3"
+};
+
+function drawPipelines(ids) {
+  const menu = $("#pipeline");
+  if (!menu || !$("#corpus")) return;
+  const previous = menu.value;
+  const names = Object.keys(pipelineLabels).filter(name =>
+    ids.size && [...ids].every(id => pipelineCoverage[id]?.includes(name)));
+  menu.replaceChildren(...names.map(name => new Option(pipelineLabels[name], name)));
+  menu.hidden = menu.disabled = !names.length;
+  if (names.includes(previous)) menu.value = previous;
+}
 let libraryState = "Loading sources…";
 
 function selectable(doc) {
@@ -53,6 +70,7 @@ function setSources(ids) {
 function drawSources() {
   const docs = availableSources();
   const selected = new Set(selectedSources());
+  drawPipelines(selected);
   const count = docs.filter(doc => selected.has(doc.document_id)).length;
   const stale = selected.size !== count;
   const all = $("#allSources");
@@ -111,7 +129,7 @@ function restoreSettings(settings) {
   const pipeline = $("#pipeline");
   if (pipeline && !pipeline.disabled) {
     const valid = [...pipeline.options].some(o => o.value === settings.pipeline && !o.disabled);
-    pipeline.value = valid ? settings.pipeline : "";
+    if (valid) pipeline.value = settings.pipeline;
     if (!valid) $("#notice").textContent = "Saved pipeline unavailable. Using the default pipeline.";
   }
 }
@@ -140,11 +158,13 @@ function passage(text) {
 }
 
 function showChat(chat) {
+  leaveRequests();
   current.settings = readSettings();
   $("#notice").textContent = "";
-  restoreSettings(chat.settings);
   current.draft = input.value;
   current = chat;
+  drawSources();
+  restoreSettings(chat.settings);
   input.value = chat.draft || "";
   $("#docs").hidden = true;
   $("#chat").hidden = false;
@@ -332,7 +352,7 @@ function displayFiles() {
     if (!name.toLowerCase().includes(filter)) continue;
     const row = document.createElement("article");
     const info = make("div", name);
-    info.append(make("p", [doc.status || "Indexed", doc.pages != null ? doc.pages + " extracted pages" : "Page count unavailable",
+    if (viewer.role==="Admin") info.append(make("p", [doc.status || "Indexed", doc.pages != null ? doc.pages + " extracted pages" : "Page count unavailable",
       doc.chunk_count + " chunks"].filter(Boolean).join(" · ")));
     const remove = make("button", "Delete");
     remove.hidden = doc.managed === false;
@@ -364,8 +384,12 @@ async function refresh() {
   $("#filter").disabled = true;
   health();
   try {
-    const data = await api("/documents");
+    const [data, models] = await Promise.all([
+      api("/documents"),
+      viewer.role === "Admin" ? api("/chat/pipelines") : null
+    ]);
     if (id !== request) return;
+    pipelineCoverage = models?.coverage ?? {};
     library = data.documents;
     // On initial load only, avoid landing on an empty default collection.
     const corpus = $("#corpus");
@@ -378,7 +402,7 @@ async function refresh() {
     }
     libraryState = "";
     drawSources();
-    if (viewer.role === "Admin" && !$("#docs").hidden) await dashboard();
+    if (viewer.role === "Admin") loadRequests(true);
     $("#count").textContent = library.length;
     $("#filter").disabled = false;
     displayFiles();
@@ -392,6 +416,7 @@ async function refresh() {
 $("#filter").oninput = displayFiles;
 $("#refresh").onclick = refresh;
 $("#library").onclick = () => {
+  leaveRequests();
   $("#heading").textContent = "Library";
   $("#chat").hidden = true;
   $("#docs").hidden = false;

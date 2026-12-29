@@ -66,7 +66,18 @@ header{padding:10px 4%}
 }
 
 #requests:not(:empty){margin:18px 0;padding:18px;background:#edf3ed;border-radius:14px}
-#requests h2{font:normal 24px Georgia,serif;margin:0 0 10px}
+#requestPage{padding:36px 0}
+#requestCount{float:right;border-radius:16px;background:#afe7ce;color:#11352e;min-width:24px;text-align:center;font-weight:700}
+#openRequests.active{background:#284647;box-shadow:inset 3px 0 #afe7ce}
+.request-tools{display:flex;align-items:center;justify-content:space-between;margin-top:20px;gap:10px}
+#queueStatus{font-size:13px;color:var(--green)}
+#reloadRequests{background:white;border:1px solid var(--line)}
+#requests article>div:last-child{display:flex;gap:8px}
+#requests article:last-child{border:0}
+.access-state,.pending{font-size:13px;padding:5px 10px;border-radius:20px;background:#edece7;color:#54554d}
+.granted{background:#dbf2e6;color:#16563e}
+.pending{background:#fff0d7;color:#72430c}
+#requests article button:first-child,#list .access-state~button{background:var(--green);color:white}
 #list article>div:last-child{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 #login label{display:grid;gap:4px}
 #login input{border:1px solid var(--line)}
@@ -104,3 +115,45 @@ header{padding:10px 4%}
 #sourceList{max-height:min(30vh,280px);overflow:auto;border-top:1px solid var(--line)}
 #sourceHint:not(:empty){padding:8px 6px 0}
 #send:disabled{cursor:not-allowed}
+main #installApp{display:block;margin:16px auto 0;color:var(--green);font-weight:600}
+aside #installApp{color:#afe7ce}
+dialog{width:min(420px,92%);color:#142f30;border:0;border-radius:20px;padding:24px}
+dialog::backdrop{background:#142f3066}
+dialog h2{margin:0}
+dialog p{margin:16px 0}
+dialog button{width:100%;background:var(--green);color:white;min-height:44px}
+dialog button:hover{background:#12483e}
+.device-panel{width:min(650px,96vw);max-height:92dvh;overflow:auto;background:#f2f6f4;padding:clamp(14px,3vw,24px);overflow-wrap:anywhere}
+.device-panel .device-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0}
+.device-panel .device-row[hidden]{display:none}
+.device-panel .device-row>*{min-width:0}
+.device-panel h3,.device-panel p{margin:6px 0}
+.device-panel button{width:auto;background:#e1eee6;color:#115545;font-weight:600;min-height:40px}
+.device-panel button.danger{color:#952d23;background:#fff0ea}
+.device-panel button.primary,.device-panel button:hover:not(:disabled){background:#116351;color:white}
+.device-panel button:disabled{opacity:.5;cursor:default}
+.device-panel input:not([type=checkbox]),.device-panel select{display:block;border:1px solid var(--line);background:white;margin:6px 0 12px;width:100%;font-size:16px}
+.device-panel select{max-width:100%;flex:1 1 180px}
+.device-panel .device-card{background:white;border:1px solid var(--line);padding:12px 16px;margin:10px 0;border-radius:14px}
+.device-panel .device-card.paused{background:#f4f4f1;color:#5a645f}
+.device-toggle{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:36px}
+.device-toggle input{accent-color:var(--green);width:18px;height:18px}
+.device-status:not(:empty){padding:10px;background:#fff1db;color:#623c0e;border-radius:10px;margin:8px 0}
+@media(max-width:1000px){
+  header,article{flex-wrap:wrap}
+  #list article>div{width:100%}
+}
+@media(max-width:760px){
+  aside{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}
+  aside>span{align-self:center;font-size:13px;padding:4px;overflow-wrap:anywhere}
+  aside #installApp{grid-column:1/-1;text-align:center;border-top:1px solid #365151}
+  aside button,button,input:not([type=checkbox]),select,#chat .tools select,#sources label{min-height:44px}
+  input,select,#chat .tools select{font-size:16px}
+  #chat .tools select{flex-basis:100%}
+  #sourceList span{min-width:0;overflow-wrap:anywhere}
+  #docs{padding:20px 0}
+  #intro{padding:18px 0}
+  header label{max-width:100%}
+  #heading:has(~ label){display:none}
+  #login :is(input,select){min-width:0}
+}

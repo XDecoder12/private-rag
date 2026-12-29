@@ -7,7 +7,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
-from app.config import DOCUMENT_DB_PATH, UPLOAD_DIR
+from app.config import CENTRAL_HOST, DOCUMENT_DB_PATH, UPLOAD_DIR
 from app.document_repository import DocumentRepository
 from ingestion.ingest import DocumentIngestor
 from ingestion.loader import MAX_FILE_SIZE, SUPPORTED_EXTENSIONS
@@ -31,6 +31,8 @@ def upload_document(request: Request, file: UploadFile = File(...), corpus: str=
         raise HTTPException(status_code=400, detail="Filename is required.")
 
     safe_name = Path(file.filename).name
+    if len(safe_name) > 150 or any(c in safe_name for c in ':<>|?*"'):
+        raise HTTPException(400, "Choose a simple filename.")
     extension = Path(safe_name).suffix.lower()
     if extension not in SUPPORTED_EXTENSIONS:
         raise HTTPException(
@@ -94,7 +96,12 @@ def upload_document(request: Request, file: UploadFile = File(...), corpus: str=
 def list_documents(request: Request):
     user = identity(request)
     docs = catalog(user, indexed_documents()["documents"])
-    return {"documents": [dict(doc, selectable=selectable(doc)) for doc in distinct(docs)]}
+    result = []
+    for doc in distinct(docs):
+        if not doc["allowed"]:
+            doc = {k:doc[k] for k in ("document_id","filename","corpus","allowed","status_request")}
+        result.append(dict(doc, selectable=selectable(doc)))
+    return {"documents":result}
 
 
 def indexed_documents():
@@ -124,4 +131,8 @@ def delete_document(document_id: str, request: Request):
         (UPLOAD_DIR / stored_name).unlink(missing_ok=True)
         repository.remove(document_id)
 
+    from app.access import database
+    with database() as db:
+        db.execute("DELETE FROM grants WHERE doc=?", (document_id,))
+        db.execute("DELETE FROM catalog WHERE doc=?", (document_id,))
     return {"status": "deleted", "document_id": document_id}
