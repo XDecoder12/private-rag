@@ -14,7 +14,9 @@ FLAGS = {k:True for k in registry.FIELDS}
 def manager(tmp_path, monkeypatch):
     monkeypatch.setattr(registry, "HOME", tmp_path)
     monkeypatch.setattr(access, "DOCUMENT_DB_PATH", tmp_path / "documents.sqlite3")
-    (tmp_path/"device-access.json").write_text(json.dumps({f"10.162.44.{i}":FLAGS for i in (49,147)}))
+    devices = {"10.162.44.41":"A","10.162.44.151":"B"}
+    (tmp_path/"legacy-access.local.json").write_text(json.dumps({"owner":"test-owner","devices":devices}))
+    (tmp_path/"device-access.json").write_text(json.dumps({ip:FLAGS for ip in devices}))
     registry.initialize()
     api = FastAPI()
     api.include_router(access.router)
@@ -35,7 +37,7 @@ def test_full_lifecycle(manager):
     credentials = mutate("add", label="Test", flags=FLAGS)
     assert len(credentials)==3
     c=manager(IP)
-    other=manager("10.162.44.147")
+    other=manager("10.162.44.151")
     def login(client, password):
         return client.post("/access/login", json={"name":"admin73","role":"Admin","password":password})
     pw=credentials["admin73"]
@@ -59,7 +61,7 @@ def test_full_lifecycle(manager):
     mutate("create",name="sample",role="Employee")
     mutate("remove",name="sample")
     with pytest.raises(ValueError):
-        mutate("remove",name="vandan")
+        mutate("remove",name="test-owner")
     mutate("delete")
     registry.initialize()
     assert IP not in registry.snapshot()[1]
@@ -76,10 +78,18 @@ def test_firewall_and_stale_updates(manager):
     with pytest.raises(ValueError):
         registry.edit(v,"delete",IP)
     allowed, blocked=addresses(registry.active(registry.snapshot()[1]))
-    assert allowed==["10.162.44.49",IP,"10.162.44.147"]
-    assert "10.162.44.50-10.162.44.72" in blocked
-    assert "10.162.44.74-10.162.44.146" in blocked
+    assert allowed==["10.162.44.41",IP,"10.162.44.151"]
+    assert "10.162.44.42-10.162.44.72" in blocked
+    assert "10.162.44.74-10.162.44.150" in blocked
     assert addresses(set())[0]==[]
+
+
+def test_legacy_access_requires_local_config(manager, tmp_path):
+    with access.database() as db:
+        assert registry.authorized(db,"10.162.44.41","test-owner","Admin")
+        assert not registry.authorized(db,"10.162.44.41","other","Admin")
+        (tmp_path/"legacy-access.local.json").unlink()
+        assert not registry.authorized(db,"10.162.44.41","test-owner","Admin")
 
 
 def test_other_networks_do_not_expand_firewall(manager):

@@ -26,13 +26,57 @@ env/
 !.env.example
 *.pem
 *.key
+*.pfx
+*.p12
+*.dpapi
+*.jks
+*.crt
+!/dashboard_client/dashboard.crt
+*.local.json
+*.local.yml
+*.local.yaml
+*.local.toml
+*.local.ps1
+device-access.json
+credentials*.json
+service-account*.json
+secrets/
+.secrets/
+secrets.*
+*.token
+.ngrok*/
+ngrok.yml
+ngrok.yaml
+.cloudflared/
+.dev.vars*
+!.dev.vars.example
+.wrangler/
 
 # ==========================================
 # Uploaded / Confidential Documents
 # ==========================================
 data/metadata/
+/data/*
+!/data/uploads/
 data/uploads/*
 !data/uploads/.gitkeep
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.db
+*.db-*
+*.bak
+*.sql.gz
+backups/
+*.pdf
+*.docx
+*.xlsx
+*.gguf
+*.safetensors
+*.onnx
+*.faiss
+*.exe
 
 # ==========================================
 # Processed Data & Generated Files

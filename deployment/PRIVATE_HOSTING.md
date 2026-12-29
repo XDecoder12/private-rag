@@ -4,6 +4,13 @@ This guide covers the optional Cloudflare Access deployment. For the separate we
 
 ## Upgrading the shared dashboard
 
+Before starting an existing legacy installation, preserve the private file
+`output/local-dashboard/legacy-access.local.json`. It contains an `owner`
+username and a `devices` object mapping approved hotspot addresses to labels.
+Only entries marked legacy in SQLite can use this owner exception. New
+installations without this file have no legacy exception. For a first import
+also retain the original private `device-access.json`. Keep both outside Git.
+
 In the host's existing `shared.py`, include `/access/request` and `/access/grants` alongside `/access/me` in the authenticated viewer path list. Keep the existing identity and device checks. The application handles POST requests for access and GET requests for the signed-in viewer's own grant statuses. Keep `/access/requests` and `/access/decision` admin-only. Restart the shared launcher after updating it.
 
 Students and employees can see document names. Both roles need shared access or an individual approval to retrieve content. Review existing sharing settings before rollout because employees previously had automatic access. Administrators can review pending requests at `/ui/#requests`.

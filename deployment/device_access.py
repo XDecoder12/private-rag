@@ -13,6 +13,13 @@ NETWORK = ipaddress.ip_network("10.162.44.0/24")
 FIELDS = ("Dashboard", *access.ROLES)
 
 
+def legacy_settings():
+    path = HOME / "legacy-access.local.json"
+    if not path.exists():
+        return {"owner": None, "devices": {}}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def validate(ip):
     if "@" in ip:
         if len(ip) > 254 or not re.fullmatch(r"[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+", ip):
@@ -42,8 +49,11 @@ def initialize():
         db.execute("BEGIN IMMEDIATE")
         if db.execute("SELECT 1 FROM device_version").fetchone():
             return
-        old = json.loads((HOME / "device-access.json").read_text(encoding="utf-8"))
-        for ip, label in [("10.162.44.49", "Hotspot device"), ("10.162.44.147", "MacBook")]:
+        devices = legacy_settings()["devices"]
+        old = json.loads((HOME / "device-access.json").read_text(encoding="utf-8")) if devices else {}
+        for ip, label in devices.items():
+            if not is_hotspot(validate(ip)):
+                raise ValueError("Invalid legacy hotspot device.")
             flags = old[ip]
             if set(flags) != set(FIELDS) or any(type(v) is not bool for v in flags.values()):
                 raise ValueError("Invalid existing access settings.")
@@ -83,7 +93,10 @@ def authorized(db, ip, name=None, role=None):
         return False
     if binding:
         return binding["ip"] == ip
-    return bool(row["legacy"] and role == "Admin" and name == "vandan")
+    if not row["legacy"] or role != "Admin":
+        return False
+    settings = legacy_settings()
+    return ip in settings["devices"] and name == settings["owner"]
 
 
 def edit(version, action, ip="", *, label="", flags=None, name="", role=""):
