@@ -5,12 +5,15 @@ from fastapi.staticfiles import StaticFiles
 from fastapi import FastAPI
 from qdrant_client import QdrantClient
 
-from app.config import QDRANT_URL, UPLOAD_DIR
+from app.config import CENTRAL_HOST, QDRANT_URL, UPLOAD_DIR
 from app.routes import chat, documents
 from retrieval.vector_store import COLLECTION_NAME
 
 @asynccontextmanager
 async def lifespan(app):
+    if CENTRAL_HOST:
+        from deployment.device_access import initialize
+        initialize()
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     yield
 
@@ -24,6 +27,9 @@ app = FastAPI(
 
 from app.access import router as access_router
 app.include_router(access_router)
+if CENTRAL_HOST:
+    from app.routes import devices
+    app.include_router(devices.router)
 app.include_router(documents.router)
 app.include_router(chat.router)
 app.mount("/ui", StaticFiles(directory=Path(__file__).with_name("web"), html=True), name="ui")

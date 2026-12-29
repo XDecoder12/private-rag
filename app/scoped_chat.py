@@ -1,6 +1,8 @@
 import re
 
 from app.library import MANUAL_INDEXES, distinct, selectable
+from app.config import CENTRAL_HOST
+from app.index_coverage import viewer_pipeline
 from retrieval.vector_store import VectorStore
 from fastapi import HTTPException
 from app.access import CORPORA, catalog, identity
@@ -19,8 +21,6 @@ def search(request, corpus, query, limit, mode, pipeline=None, document_ids=None
         raise HTTPException(422, "Unknown collection.")
     key = "ongc" if corpus == "annual" else corpus
     adapter = None
-    if pipeline != "shared" and (key in PIPELINES or pipeline is not None):
-        adapter = resolve_pipeline(key, pipeline)
     if document_ids == []:
         return []
     docs = catalog(user, indexed_documents()["documents"])
@@ -37,6 +37,12 @@ def search(request, corpus, query, limit, mode, pipeline=None, document_ids=None
         allowed = selected
     if not allowed:
         return []
+    if user["role"] != "Admin":
+        pipeline = viewer_pipeline(corpus, allowed)
+    elif CENTRAL_HOST and pipeline is None and corpus == "research":
+        pipeline = "shared"
+    if pipeline != "shared" and (key in PIPELINES or pipeline is not None):
+        adapter = resolve_pipeline(key, pipeline)
     if adapter is not None:
         settings = {"query": query, "top_k": limit, "mode": mode, "document_ids": sorted(allowed)}
         try:

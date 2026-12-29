@@ -20,12 +20,27 @@ def test_role_workflow(tmp_path, monkeypatch):
         retriever.return_value.retrieve.return_value=[{"document_id":"manual","text":"allowed"},{"document_id":"other","text":"restricted"}]
         query={"query":"find","corpus":"manuals"}
         assert student.post("/chat/retrieve",json=query).json()["results"] == []
-        assert employee.post("/chat/retrieve",json=query).json()["results"] == [{"document_id":"manual","text":"allowed"}]
-        for approve in (False, True):
-            assert student.post("/access/request",params={"doc":"manual"}).is_success
-            assert admin.get("/access/requests").json()[0]["name"]=="Student/Researcher"
-            assert admin.post("/access/decision",params={"name":"Student/Researcher","doc":"manual","approve":approve}).is_success
-            assert bool(student.post("/chat/retrieve",json=query).json()["results"]) == approve
+        assert employee.post("/chat/retrieve",json=query).json()["results"] == []
+        for client,role in [(student,"Student/Researcher"),(employee,"Employee")]:
+            assert client.post("/access/request?doc=missing").status_code==404
+            assert client.get("/access/requests").status_code==403
+            question={"question":"example","corpus":"manuals","document_ids":["manual"]}
+            assert client.post("/chat/ask",json=question).status_code==403
+            for approve in (False, True):
+                for _ in range(2):
+                    assert client.post("/access/request",params={"doc":"manual"}).is_success
+                queue=admin.get("/access/requests").json()
+                assert len(queue)==1 and queue[0]["name"]==role and queue[0]["role"]==role
+                params={"name":role,"doc":"manual","approve":approve}
+                assert client.post("/access/decision",params=params).status_code==403
+                assert admin.post("/access/decision",params=params).is_success
+                assert admin.post("/access/decision",params=params).status_code==409
+                assert bool(client.post("/chat/retrieve",json=query).json()["results"]) == approve
+            with patch("app.scoped_chat.LLMService") as llm:
+                llm.return_value.generate.return_value="answer"
+                retriever.return_value.retrieve.return_value[0]["filename"]="manual.pdf"
+                result=client.post("/chat/ask",json=question).json()
+                assert [s["document_id"] for s in result["sources"]]==["manual"]
         assert student.post("/chat/retrieve",json={**query,"corpus":"research"}).json()["results"] == []
     assert student.post("/access/logout").is_success
     assert student.get("/access/me").status_code==401

@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sign in &middot; Private RAG</title>
 <link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#142f30">
+<script src="install.js" defer></script>
 <style>
 body {
   min-height:100dvh; grid-template-columns:1fr; place-items:center;
@@ -74,8 +76,12 @@ form.onsubmit=async event=>{
  const button=form.querySelector('button');button.disabled=true;
  try {
  const r=await fetch('/access/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});
- if(!r.ok)throw Error(r.status===401?'Check your username, password and role.':'Sign-in service unavailable.');
- location.replace('/ui/');
+ if(!r.ok)throw Error(({
+   401:'Check your username, password and role.',
+   403:'This device cannot use the selected account or role.',
+   429:'Too many sign-in attempts. Wait one minute and try again.'
+ })[r.status] || 'Sign-in service unavailable.');
+ location.replace('/ui/'+(['#devices','#requests'].includes(location.hash)?location.hash:''));
  }catch(e){form.querySelector('p').textContent=e.message}finally{button.disabled=false}
 };
 </script></body></html>

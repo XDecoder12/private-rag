@@ -1,0 +1,17 @@
+import os
+os.environ.update(QDRANT_URL="http://127.0.0.1:6333",OLLAMA_URL="http://127.0.0.1:11434",EMBEDDING_MODEL="nomic-embed-text",NO_PROXY="localhost,127.0.0.1")
+from pathlib import Path
+import sys
+host = Path(__file__).resolve().parent
+checkout = host.parents[1]
+sys.path.insert(0, str(checkout))
+os.environ.update(UPLOAD_DIR=str(checkout/"data"/"uploads"),
+                  DOCUMENT_DB_PATH=str(host/"data"/"metadata"/"documents.sqlite3"),
+                  RAG_CENTRAL_HOST="1")
+import app.config as config
+if Path(config.__file__).resolve().parent != checkout/"app":
+    raise RuntimeError("Refusing to serve stale dashboard package")
+if __name__=="__main__":
+    import uvicorn
+    from app.main import app
+    uvicorn.run(app,host="127.0.0.1",port=8000)

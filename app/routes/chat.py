@@ -5,11 +5,13 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from app.access import CORPORA, admin
+from app.access import CORPORA, admin, catalog, identity
+from app import scoped_chat
+from app.library import distinct, selectable
+from app.index_coverage import admin_options, LANGCHAIN
 from app.config import QDRANT_URL
-from ingestion.langchain import MODEL_COLLECTIONS, EMBEDDING_MODEL, BGE_M3_MODEL
+from ingestion.langchain import MODEL_COLLECTIONS
 from qdrant_client import QdrantClient
-from app.chat_pipelines import DISABLED_PIPELINES, PIPELINES
 
 router = APIRouter(prefix="/chat", tags=["Chat"])
 
@@ -39,26 +41,21 @@ class AskRequest(SourceSelection):
 @router.get("/pipelines")
 def pipeline_choices(request: Request):
     admin(request)
-    choices = {}
+    docs = distinct([doc for doc in catalog(identity(request), scoped_chat.indexed_documents()["documents"])
+                     if selectable(doc)])
     client = QdrantClient(url=QDRANT_URL, timeout=3)
-    unavailable = []
     try:
-        for pipeline, model in (("langchain_v2", EMBEDDING_MODEL), ("langchain_bge_m3", BGE_M3_MODEL)):
-            try:
-                ready = client.collection_exists(MODEL_COLLECTIONS[model])
-            except Exception:
-                ready = False
-            if not ready:
-                unavailable.append(pipeline)
+        coverage = admin_options(docs, client)
+        unavailable = [name for name, model in LANGCHAIN.items()
+                       if not client.collection_exists(MODEL_COLLECTIONS[model])]
     finally:
         client.close()
+    choices = {}
     for corpus in CORPORA:
-        key = "ongc" if corpus == "annual" else corpus
-        choices[corpus] = [
-            name for name in PIPELINES.get(key, {})
-            if f"{key}:{name}" not in DISABLED_PIPELINES
-        ] + ["shared"]
-    return {"choices": choices, "unavailable": unavailable}
+        groups = [coverage.get(d["document_id"], []) for d in docs if d["corpus"] == corpus]
+        choices[corpus] = [name for name in ("shared", *LANGCHAIN)
+                           if groups and all(name in group for group in groups)]
+    return {"choices": choices, "unavailable": unavailable, "coverage": coverage}
 
 
 @router.post("/retrieve")
